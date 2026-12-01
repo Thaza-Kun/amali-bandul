@@ -1,3 +1,4 @@
+use crate::experiment::variable::VariableModal;
 use engine::experiment::{MeasureTool, Params, Role, Rule, Variable, MAX_LENGTH_M, MIN_LENGTH_M};
 use sycamore::prelude::*;
 
@@ -46,7 +47,7 @@ fn marker_x(length: f64) -> f64 {
     (fraction * RULER_WIDTH).clamp(0.0, RULER_WIDTH)
 }
 
-fn ruler_view(length: Signal<f64>, min: f64, max: f64, step: f64) -> View {
+fn ruler_view(length: Signal<f64>, min: f64, max: f64, step: f64, params: Signal<Params>) -> View {
     let (ticks, divisions) = ruler_ticks(step);
     let major_ticks: Vec<usize> = (0..=divisions).step_by(10).collect();
 
@@ -89,6 +90,7 @@ fn ruler_view(length: Signal<f64>, min: f64, max: f64, step: f64) -> View {
                 min=decimal(min),
                 max=decimal(max),
                 step=decimal(step),
+                disabled=move || params.get_clone().role(Variable::Length) == Role::Constant,
                 bind:valueAsNumber=length,
             )
         }
@@ -116,16 +118,21 @@ pub fn Length(dialog_ref: NodeRef, params: Signal<Params>) -> View {
     });
 
     view! {
-        dialog(ref=dialog_ref, class="variable-dialog", aria-labelledby="variable-length-title") {
-            h2(id="variable-length-title") { "Length" }
-            form(method="dialog", class="picker") {
-                (ruler_view(length, min, max, step))
+        VariableModal(
+            dialog_ref=dialog_ref,
+            title_id="variable-length-title",
+            title="Length",
+            variable=Variable::Length,
+            params=params,
+            children=view! {
+                (ruler_view(length, min, max, step, params))
                 div(class="stepper") {
                     button(
                         r#type="button",
                         id="variable-down",
                         aria-label="Decrease",
                         class="btn small",
+                        disabled=move || params.get_clone().role(Variable::Length) == Role::Constant,
                         on:click=move |_| length.set(snap_length(&rule, length.get_untracked() - step)),
                     ) { "−" }
                     div(class="value-input") {
@@ -137,6 +144,7 @@ pub fn Length(dialog_ref: NodeRef, params: Signal<Params>) -> View {
                             max=decimal(max),
                             // Avoid native stepMismatch while the effect snaps to ruler precision.
                             step="any",
+                            disabled=move || params.get_clone().role(Variable::Length) == Role::Constant,
                             bind:valueAsNumber=length,
                             on:change=move |_| length.set(snap_length(&rule, length.get_untracked())),
                         )
@@ -147,43 +155,9 @@ pub fn Length(dialog_ref: NodeRef, params: Signal<Params>) -> View {
                         id="variable-up",
                         aria-label="Increase",
                         class="btn small",
+                        disabled=move || params.get_clone().role(Variable::Length) == Role::Constant,
                         on:click=move |_| length.set(snap_length(&rule, length.get_untracked() + step)),
                     ) { "+" }
-                }
-                div(class="role-section") {
-                    p(class="role-heading") { "Constant / Manipulated" }
-                    div(class="role-row") {
-                        span { "Length" }
-                        button(
-                            r#type="button",
-                            id="variable-role",
-                            "aria-pressed"=move || {
-                                if params.get_clone().role(Variable::Length) == Role::Manipulated {
-                                    "true"
-                                } else {
-                                    "false"
-                                }
-                            },
-                            class="role-toggle",
-                            on:click=move |_| {
-                                let mut value = params.get_clone();
-                                let role = match value.role(Variable::Length) {
-                                    Role::Constant => Role::Manipulated,
-                                    Role::Manipulated => Role::Constant,
-                                };
-                                value.set_role(Variable::Length, role);
-                                params.set(value);
-                            },
-                        ) {
-                            span {
-                                (move || match params.get_clone().role(Variable::Length) {
-                                    Role::Constant => "Constant",
-                                    Role::Manipulated => "Manipulated",
-                                })
-                            }
-                            span(class="switch", aria-hidden="true")
-                        }
-                    }
                 }
                 div(class="btn-row") {
                     button(
@@ -191,7 +165,7 @@ pub fn Length(dialog_ref: NodeRef, params: Signal<Params>) -> View {
                         on:click=move |_| length.set(snap_length(&rule, length.get_untracked())),
                     ) { "Save" }
                 }
-            }
-        }
+            },
+        )
     }
 }

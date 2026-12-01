@@ -1,8 +1,9 @@
-use engine::experiment::{Params, PendulumBob};
+use crate::experiment::variable::VariableModal;
+use engine::experiment::{Params, PendulumBob, Role, Variable};
 use sycamore::prelude::*;
 
 fn bob_option(params: Signal<Params>, bob: PendulumBob, id: &'static str) -> View {
-    let label = format!("{} ({:.0} g)", bob.name, bob.mass * 1000.0);
+    let label = format!("{:.2} kg", bob.mass);
     let checked_bob = bob.clone();
     let chosen_bob = bob.clone();
 
@@ -13,6 +14,7 @@ fn bob_option(params: Signal<Params>, bob: PendulumBob, id: &'static str) -> Vie
                 name="bob",
                 id=id,
                 checked=move || params.get_clone().bob == checked_bob,
+                disabled=move || params.get_clone().role(Variable::Bob) == Role::Constant,
                 on:change=move |_| {
                     let mut value = params.get_clone();
                     value.bob = chosen_bob.clone();
@@ -29,17 +31,20 @@ pub fn Bob(dialog_ref: NodeRef, params: Signal<Params>) -> View {
     let [first, second, third] = PendulumBob::presets();
 
     view! {
-        dialog(ref=dialog_ref, class="variable-dialog", aria-labelledby="bob-title") {
-            h1(id="bob-title") { "Select Bob" }
-            form(method="dialog", class="picker") {
+        VariableModal(
+            dialog_ref=dialog_ref,
+            title_id="bob-title",
+            title="Bob",
+            variable=Variable::Bob,
+            params=params,
+            children=view! {
                 fieldset(class="bob-options") {
-                    legend { "Bob" }
                     (bob_option(params, first.clone(), "bob-100"))
                     (bob_option(params, second.clone(), "bob-30"))
                     (bob_option(params, third.clone(), "bob-20"))
                 }
                 button(class="select") { "Select" }
-            }
-        }
+            },
+        )
     }
 }

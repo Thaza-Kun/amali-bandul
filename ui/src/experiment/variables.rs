@@ -13,43 +13,50 @@ fn role_label(role: Role) -> &'static str {
 }
 
 #[component(inline_props)]
-pub fn VariablesView(dialog_ref: NodeRef, params: Signal<Params>) -> View {
+fn VariableListItem(params: Signal<Params>) -> View {
     let bob_dialog = create_node_ref();
     let length_dialog = create_node_ref();
     let angle_dialog = create_node_ref();
 
     view! {
-        dialog(ref=dialog_ref, class="variables-dialog", aria-labelledby="variables-title") {
-            h1(id="variables-title") { "Setup: Variables" }
-            ul(class="variable-list", "role"="list") {
-                li {
-                    button("aria-haspopup"="dialog", on:click=move |_| show_dialog(bob_dialog)) {
-                        span { (move || format!("Bob: {}", params.get_clone().bob.name)) }
-                        span { " — " }
-                        span { (move || role_label(params.get_clone().role(Variable::Bob))) }
-                    }
-                }
-                li {
-                    button("aria-haspopup"="dialog", on:click=move |_| show_dialog(length_dialog)) {
-                        span { (move || format!("Length: {:.2} m", params.get_clone().length_m)) }
-                        span { " — " }
-                        span { (move || role_label(params.get_clone().role(Variable::Length))) }
-                    }
-                }
-                li {
-                    button("aria-haspopup"="dialog", on:click=move |_| show_dialog(angle_dialog)) {
-                        span { (move || format!("Release Angle: {:.0}°", params.get_clone().release_angle_deg)) }
-                        span { " — " }
-                        span { (move || role_label(params.get_clone().role(Variable::ReleaseAngle))) }
-                    }
+        ul(class="variable-list", "role"="list") {
+            li {
+                button("aria-haspopup"="dialog", on:click=move |_| show_dialog(bob_dialog)) {
+                    span { "Bob" }
+                    span { (move || format!("{:.2} kg", params.get_clone().bob.mass)) }
+                    span { (move || role_label(params.get_clone().role(Variable::Bob))) }
                 }
             }
-            form(method="dialog") {
-                button { "Close" }
+            li {
+                button("aria-haspopup"="dialog", on:click=move |_| show_dialog(length_dialog)) {
+                    span { "Length" }
+                    span { (move || format!("{:.2} m", params.get_clone().length_m)) }
+                    span { (move || role_label(params.get_clone().role(Variable::Length))) }
+                }
+            }
+            li {
+                button("aria-haspopup"="dialog", on:click=move |_| show_dialog(angle_dialog)) {
+                    span { "Release Angle" }
+                    span { (move || format!("{:.0}°", params.get_clone().release_angle_deg)) }
+                    span { (move || role_label(params.get_clone().role(Variable::ReleaseAngle))) }
+                }
             }
         }
         Bob(dialog_ref=bob_dialog, params=params)
         Length(dialog_ref=length_dialog, params=params)
         ReleaseAngle(dialog_ref=angle_dialog, params=params)
+    }
+}
+
+#[component(inline_props)]
+pub fn VariablesView(dialog_ref: NodeRef, params: Signal<Params>) -> View {
+    view! {
+        dialog(ref=dialog_ref, class="variables-dialog", aria-labelledby="variables-title") {
+            h1(id="variables-title") { "Variables" }
+            VariableListItem(params=params)
+            form(method="dialog") {
+                button { "Close" }
+            }
+        }
     }
 }
