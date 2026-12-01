@@ -30,14 +30,12 @@ fn refresh(
     sim: &Simulation,
     stopwatch: Signal<String>,
     count: Signal<String>,
-    position: Signal<String>,
     bob_x: Signal<String>,
     bob_y: Signal<String>,
 ) {
     let (x, y) = sim.bob_position().unwrap_or((0.0, 0.0));
     stopwatch.set(format_time(sim.elapsed()));
     count.set(sim.swing_count().to_string());
-    position.set(format!("Bob: {x:.2}, {y:.2} m"));
     bob_x.set(svg_x(x).to_string());
     bob_y.set(svg_y(y).to_string());
 }
@@ -91,7 +89,6 @@ pub fn Experiment(running: Signal<bool>) -> View {
                 &frame_sim.borrow(),
                 stopwatch,
                 count,
-                position,
                 frame_bob_x,
                 frame_bob_y,
             );
@@ -130,8 +127,7 @@ pub fn Experiment(running: Signal<bool>) -> View {
             }
             div(class="readouts") {
                 span { "Length: 50cm" }
-                span { "Angle: 30°" }
-                span { (position.get_clone()) }
+                span { "Release Angle: 30°" }
             }
         }
     }
