@@ -5,7 +5,17 @@ use std::rc::Rc;
 use sycamore::prelude::*;
 use wasm_bindgen::closure::Closure;
 use wasm_bindgen::JsCast;
-use web_sys::window;
+use web_sys::{window, HtmlDialogElement};
+
+pub mod variable;
+pub mod variables;
+
+pub fn show_dialog(dialog_ref: NodeRef) {
+    if let Some(node) = dialog_ref.try_get() {
+        let dialog: &HtmlDialogElement = node.unchecked_ref();
+        let _ = dialog.show_modal();
+    }
+}
 
 fn format_time(seconds: f32) -> String {
     let hundredths = (seconds * 100.0).round().max(0.0) as u32;
@@ -53,12 +63,11 @@ mod tests {
 }
 
 #[component(inline_props)]
-pub fn Experiment(running: Signal<bool>) -> View {
+pub fn Experiment(running: Signal<bool>, params: Signal<Params>) -> View {
     let stopwatch = create_signal("00:00.00".to_string());
     let count = create_signal("0".to_string());
-    let position = create_signal("Bob: 0.00, -0.50 m".to_string());
 
-    let sim = Rc::new(RefCell::new(Simulation::new(&Params::default())));
+    let sim = Rc::new(RefCell::new(Simulation::new(&params.get_clone())));
     let (x, y) = sim.borrow().bob_position().unwrap_or((0.0, 0.0));
     let bob_x = create_signal(svg_x(x).to_string());
     let bob_y = create_signal(svg_y(y).to_string());
@@ -78,6 +87,9 @@ pub fn Experiment(running: Signal<bool>) -> View {
         if is_running != previous_running.get() {
             previous_running.set(is_running);
             frame_last.set(None);
+            if is_running {
+                *frame_sim.borrow_mut() = Simulation::new(&params.get_clone());
+            }
         }
         if is_running {
             if let Some(prev) = frame_last.replace(Some(now)) {
@@ -126,8 +138,8 @@ pub fn Experiment(running: Signal<bool>) -> View {
                 circle(class="bob", cx=bob_x, cy=bob_y, r="16")
             }
             div(class="readouts") {
-                span { "Length: 50cm" }
-                span { "Release Angle: 30°" }
+                span { (move || format!("Length: {:.0} cm", params.get_clone().length_m * 100.0)) }
+                span { (move || format!("Release Angle: {:.0}°", params.get_clone().release_angle_deg)) }
             }
         }
     }
