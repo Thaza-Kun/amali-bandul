@@ -1,0 +1,178 @@
+@layer reset, base, components;
+
+@layer reset {
+  :where(html, body) {
+    margin: 0;
+    block-size: 100%;
+  }
+
+  :where(button) {
+    border: 0;
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: only light;
+    --ink: oklch(29% 0.055 275deg);
+    --surface: oklch(97% 0 0deg);
+    --text: light-dark(var(--ink), oklch(90% 0.02 250deg));
+    --bar: light-dark(var(--ink), oklch(21% 0.04 275deg));
+    --bar-text: light-dark(oklch(98% 0 0deg), oklch(95% 0.02 250deg));
+    --accent: oklch(63% 0.17 32deg);
+    --muted: light-dark(oklch(90% 0.01 250deg), oklch(28% 0.03 275deg));
+    --muted-text: light-dark(var(--ink), oklch(88% 0.02 250deg));
+    --threshold: oklch(68% 0.02 250deg);
+    --focus: oklch(85% 0.14 85deg);
+    --small: clamp(0.8rem, 0.76rem + 0.2cqi, 0.9rem);
+    --title: clamp(1rem, 0.93rem + 0.35cqi, 1.2rem);
+    --gap: clamp(0.5rem, 0.35rem + 0.75cqi, 1rem);
+  }
+
+  body {
+    font-family: system-ui, sans-serif;
+    color: var(--text);
+    background: var(--surface);
+    text-wrap: pretty;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+@layer components {
+  @scope (.shell) {
+    :scope {
+      container: shell / inline-size;
+      display: block grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      block-size: 100dvh;
+    }
+
+    .topbar,
+    .bottom {
+      z-index: 1;
+      background: var(--bar);
+      color: var(--bar-text);
+      padding-inline: var(--gap);
+    }
+
+    .topbar {
+      display: block flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-block: 0.5rem;
+
+      h1 {
+        margin: 0;
+        font-size: var(--title);
+      }
+    }
+
+    .main {
+      min-block-size: 0;
+      overflow: auto;
+      overscroll-behavior: contain;
+      display: block flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--gap);
+      padding: var(--gap);
+    }
+
+    .values,
+    .readouts {
+      display: block flex;
+      justify-content: center;
+      gap: clamp(1rem, 0.5rem + 2.5cqi, 2rem);
+      text-align: center;
+    }
+
+    .value {
+      display: block flex;
+      flex-direction: column;
+    }
+
+    .label {
+      font-size: var(--small);
+      opacity: 0.7;
+    }
+
+    .pendulum {
+      inline-size: 60%;
+      max-inline-size: 100dvw;
+      max-block-size: 60dvh;
+      block-size: auto;
+
+      @container shell (width <= 30rem) {
+        inline-size: 100%;
+        max-block-size: 100dvh;
+      }
+    }
+
+    .stand,
+    .rod {
+      stroke: var(--ink);
+      stroke-width: 4;
+    }
+
+    .rod {
+      stroke-width: 3;
+    }
+
+    .threshold {
+      stroke: var(--threshold);
+      stroke-width: 2;
+      stroke-dasharray: 4 4;
+    }
+
+    .bob {
+      fill: var(--accent);
+    }
+
+    .bottom {
+      display: block flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      padding-block: 0.5rem calc(0.5rem + env(safe-area-inset-bottom));
+    }
+
+    .actions,
+    .primary {
+      display: block flex;
+      gap: 0.5rem;
+    }
+
+    button {
+      min-block-size: 44px;
+      padding-inline: 0.75rem;
+      border-radius: 0.5rem;
+      font: inherit;
+
+      &:disabled {
+        opacity: 0.5;
+      }
+
+      &:focus-visible {
+        outline: 3px solid var(--focus);
+        outline-offset: 2px;
+      }
+    }
+
+    .actions button {
+      flex: 1;
+      background: var(--muted);
+      color: var(--muted-text);
+    }
+
+    .primary button {
+      flex: 1;
+      background: var(--accent);
+      color: var(--bar-text);
+      font-weight: 700;
+    }
+  }
+}

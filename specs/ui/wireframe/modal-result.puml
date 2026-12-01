@@ -1,0 +1,9 @@
+@startsalt
+{
+  {== Results (manipulated variables first) ==}
+  { trial | length_m (manipulated) | bob (constant) | angle_deg (constant) | time_s | swings | period_s }
+  { 1     | 0.500                  | 100g           | 30                   | 12.34  | 10     | 1.234    }
+  { 2     | 0.500                  | 100g           | 30                   | 11.98  | 10     | 1.198    }
+  { [Continue] | [Analysis] }
+}
+@endsalt
