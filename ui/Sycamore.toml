@@ -1,6 +1,6 @@
 [build]
 mode = "spa"
-public-url = "/makmal-bandul/"
+public-url = "/amali-bandul/"
 assets = [
     { from = "public", to = "." },
 ]

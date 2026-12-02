@@ -2,7 +2,7 @@
     "name": "Makmal Bandul",
     "short_name": "Bandul",
     "description": "Physics pendulum simulation lab for learning oscillatory motion",
-    "start_url": "/",
+    "start_url": "./",
     "display": "standalone",
     "background_color": "#f8f8f8",
     "theme_color": "#e86c00",

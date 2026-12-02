@@ -1,5 +1,5 @@
-const CACHE_NAME = 'makmal-bandul-v1';
-const BASE_PATH = '/makmal-bandul';
+const CACHE_NAME = 'amali-bandul-v1';
+const BASE_PATH = '/amali-bandul';
 const STATIC_ASSETS = [
     BASE_PATH + '/',
     BASE_PATH + '/index.html',
