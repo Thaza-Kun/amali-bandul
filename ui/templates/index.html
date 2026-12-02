@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<!-- Source: ui/templates/index.html -> public/index.html (rendered by ui/build.rs). -->
+<html lang="{{lang}}">
+<head>
+    <base href="{{public_url}}">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="{{description}}">
+    <meta name="theme-color" content="{{theme_color}}">
+    <title>{{title}}</title>
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="{{title}}">
+    <meta property="og:title" content="{{title}}">
+    <meta property="og:description" content="{{description}}">
+    <meta property="og:url" content="{{site_url}}">
+    <meta property="og:image" content="{{og_image}}">
+    <meta property="og:image:width" content="512">
+    <meta property="og:image:height" content="512">
+    <meta property="og:image:alt" content="{{title}} logo">
+    <meta property="og:locale" content="{{locale}}">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="{{title}}">
+    <meta name="twitter:description" content="{{description}}">
+    <meta name="twitter:image" content="{{og_image}}">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="{{title}}">
+    <script type="module">
+        import init from "{{public_url}}ui.js";
+        init().catch(error => console.error("Failed to initialize WASM:", error));
+    </script>
+</head>
+<body>
+    <noscript>This application requires JavaScript to run.</noscript>
+    <script type="module">
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(reg => console.log('Service Worker registered:', reg.scope))
+                    .catch(err => console.log('Service Worker registration failed:', err));
+            });
+        }
+    </script>
+</body>
+</html>

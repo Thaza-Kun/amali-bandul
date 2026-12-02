@@ -1,4 +1,5 @@
-const CACHE_NAME = 'amali-bandul-v1';
+// Source: ui/templates/sw.js -> public/sw.js (rendered by ui/build.rs).
+const CACHE_NAME = 'amali-bandul-v0.1';
 const BASE_PATH = '/amali-bandul';
 const STATIC_ASSETS = [
     BASE_PATH + '/',
