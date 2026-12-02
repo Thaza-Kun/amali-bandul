@@ -19,7 +19,7 @@ Crate layout: the repository root is a virtual workspace with `members = ["ui", 
 | Sticky bottom bar (all states) | ⚙ **Setup**, **Results**, **Reset**, **Start/Stop** | Results enabled once ≥1 reading exists; Start becomes Stop while Running |
 | Setup modal (`modal-setup.puml`) | Variables list: Bob 🔓, Length 🔒, Release Angle 🔓 with current values and constant/manipulated roles | Opens from Setup button |
 | Variable modals (`modal-bob-selection.puml`, `modal-angle.puml`, `modal-variable.puml`) | Visual tool (bob cards / sliding 1 mm ruler / inverted protractor pivoted at the top), −/input/+, role toggle, **Select** | Edits commit to `pendulum_params` immediately; label is **Select / Pilih** in both languages |
-| Stop modal (new; no wireframe yet) | Frozen reading: time `MM:SS.cc`, swing count; **Confirm**, **Discard** | Opens automatically on Stop; Confirm adds the reading, Discard drops it; both close and reset the simulation to Running |
+| Stop modal (new; no wireframe yet) | Frozen reading: time `MM:SS.cc`, swing count; **Confirm**, **Discard** | Opens automatically on Stop; Confirm adds the reading, Discard drops it; both close, reset the simulation, and return to the stopped state |
 | Results modal (`modal-result.puml`) | Table: `trial`, manipulated vars, constant vars, `time_s`, `swings`, `period_s`; **Continue**, **Analysis** | Opened by bottom-bar Results button; Continue starts a new experiment (Setup); Analysis opens the Analysis view |
 | Analysis view (`analysis.puml`) | Second page: empty graph paper, same readings table, empty **x**/**y** buttons above **Back** | Buttons start empty; selecting x and y labels the axes and plots each reading as a point; Back returns to the Results modal |
 
@@ -31,21 +31,21 @@ When no saved `pendulum_params` exists, the Setup modal opens automatically and 
 
 ## 4. State machine
 
-Phases: `Setup`, `Running`, `Results`. The Stop modal and Setup/Variable modals are overlays; Analysis is a view under Results.
+Phases: `Setup` (stopped), `Running`, `Results`. The Stop modal and Setup/Variable modals are overlays; Analysis is a view under Results.
 
 | From | Trigger | To | Guards / effects |
 |---|---|---|---|
 | Setup | Start | Running | Fresh simulation from current params; stopwatch 0 and stopped; count 0; history cleared |
 | Running | Stop | Running (Stop modal open) | Freeze physics/time; show frozen reading |
-| Stop modal | Confirm | Running | Append the current reading to the table; close modal; reset simulation |
-| Stop modal | Discard | Running | Drop the just-stopped reading — no row is added and no existing row is deleted; close modal; reset simulation |
+| Stop modal | Confirm | Setup (stopped) | Append the current reading to the table; close modal; reset simulation |
+| Stop modal | Discard | Setup (stopped) | Drop the just-stopped reading — no row is added and no existing row is deleted; close modal; reset simulation |
 | Running (≥1 reading) | Results | Results | Open results modal; table ordered per §2 |
 | Results | Analysis | Analysis view | Empty grid with empty x/y buttons + same table; both selections plot the readings; Back returns to Results |
 | Results | Continue | Setup | Clear readings/results/simulation; keep params and language |
 | Any | Reset | Setup | Same clear as Continue |
 | Any | Setup → Select on a variable | Current phase | Params commit immediately; if Running, reset the simulation so readings cannot mix parameter sets |
 
-Both Stop-modal actions return to Running with a fresh simulation. `swings == 0` (e.g. release angle at/below threshold) disables Confirm and shows a translated "no complete oscillation" message; no division by zero. Earlier flow wording "Confirming → Save" means the Running → Results transition; there is no separate Confirming phase in the canonical model.
+Both Stop-modal actions return to the stopped Setup state with a fresh simulation; Start begins the next trial. `swings == 0` (e.g. release angle at/below threshold) disables Confirm and shows a translated "no complete oscillation" message; no division by zero. Earlier flow wording "Confirming → Save" means the Running → Results transition; there is no separate Confirming phase in the canonical model.
 
 ## 5. Data model and storage
 
@@ -138,7 +138,7 @@ Engine capability (`./engine/experiment` owns CSV/JSON export); no export button
 - `cargo fmt --check`, native tests, `cargo check --target wasm32-unknown-unknown`, `trunk build --release` pass; root `cargo build` builds only `ui`, `--workspace` builds both.
 - `cargo run -p engine --example headless-pendulum` and `cargo run -p engine --example experiment-pendulum` build and run on the host target with deterministic output.
 - At 390×844 and 1280×900: no page errors, no horizontal overflow, bar pinned; first-open guidance Bob→Length→Release Angle works with Select/Back/Skip and persists params.
-- Start → Stop → reading modal (Confirm adds, Discard drops with table unchanged, both reset to Running) → Results → Analysis (x/y start empty; selecting both plots one point per reading; Back retains the axes) → Continue reaches Setup and clears the axes; Malay switch translates every label; offline reload works.
+- Start → Stop → reading modal (Confirm adds, Discard drops with table unchanged, both reset to the stopped Setup state) → Results → Analysis (x/y start empty; selecting both plots one point per reading; Back retains the axes) → Continue reaches Setup and clears the axes; Malay switch translates every label; offline reload works.
 - Deterministic replay: same params give same count/period; timer starts on first crossing, count advances only on complete oscillations; 5 s history pruned.
 - Guards: 0 swings cannot reach results; corrupt `pendulum_params`/`lang` fall back safely; changing params while Running resets the simulation.
 - Live Pages URL returns 200 with `/makmal-bandul/`-prefixed hashed assets; manifest version and cache name match the `./ui` crate version.

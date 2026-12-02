@@ -1,4 +1,4 @@
-use engine::experiment::Params;
+use engine::experiment::{ConfirmRow, Params};
 use engine::physics::Simulation;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -63,9 +63,17 @@ mod tests {
 }
 
 #[component(inline_props)]
-pub fn Experiment(running: Signal<bool>, params: Signal<Params>) -> View {
+pub fn Experiment(
+    running: Signal<bool>,
+    stop_requested: Signal<bool>,
+    readings: Signal<Vec<ConfirmRow>>,
+    params: Signal<Params>,
+) -> View {
     let stopwatch = create_signal("00:00.00".to_string());
     let count = create_signal("0".to_string());
+    let paused = create_signal(false);
+    let frozen = create_signal(None::<(f32, u32)>);
+    let stop_dialog = create_node_ref();
 
     let sim = Rc::new(RefCell::new(Simulation::new(&params.get_clone())));
     let (x, y) = sim.borrow().bob_position().unwrap_or((0.0, 0.0));
@@ -91,7 +99,14 @@ pub fn Experiment(running: Signal<bool>, params: Signal<Params>) -> View {
                 *frame_sim.borrow_mut() = Simulation::new(&params.get_clone());
             }
         }
-        if is_running {
+        if is_running && !paused.get_untracked() && stop_requested.get_untracked() {
+            stop_requested.set(false);
+            paused.set(true);
+            let sim = frame_sim.borrow();
+            frozen.set(Some((sim.elapsed(), sim.swing_count())));
+            show_dialog(stop_dialog);
+        }
+        if is_running && !paused.get_untracked() {
             if let Some(prev) = frame_last.replace(Some(now)) {
                 frame_sim
                     .borrow_mut()
@@ -113,6 +128,27 @@ pub fn Experiment(running: Signal<bool>, params: Signal<Params>) -> View {
         let cb = frame.borrow();
         let _ = win.request_animation_frame(cb.as_ref().unwrap().as_ref().unchecked_ref());
     }
+
+    let reset_after_stop = {
+        let sim = Rc::clone(&sim);
+        let last = Rc::clone(&last);
+        move || {
+            frozen.set(None);
+            *sim.borrow_mut() = Simulation::new(&params.get_clone());
+            refresh(&sim.borrow(), stopwatch, count, bob_x, bob_y);
+            last.set(None);
+            paused.set(false);
+            running.set(false);
+        }
+    };
+    let on_confirm = move |_| {
+        if let Some((time_s, swings)) = frozen.get_untracked() {
+            let id = readings.with_untracked(|rows| rows.len()) as u32 + 1;
+            if let Some(row) = ConfirmRow::new(id, &params.get_clone(), time_s, swings) {
+                readings.update(|rows| rows.push(row));
+            }
+        }
+    };
 
     view! {
         main(class="main") {
@@ -140,6 +176,49 @@ pub fn Experiment(running: Signal<bool>, params: Signal<Params>) -> View {
             div(class="readouts") {
                 span { (move || format!("Length: {:.0} cm", params.get_clone().length_m * 100.0)) }
                 span { (move || format!("Release Angle: {:.0}°", params.get_clone().release_angle_deg)) }
+            }
+        }
+        dialog(
+            ref=stop_dialog,
+            class="stop-dialog",
+            aria-labelledby="stop-title",
+            on:close=move |_| reset_after_stop(),
+        ) {
+            h1(id="stop-title") { "Reading" }
+            div(class="values") {
+                div(class="value") {
+                    span(class="label") { "Stopwatch" }
+                    strong {
+                        (move || {
+                            frozen
+                                .get()
+                                .map_or("00:00.00".to_string(), |(time_s, _)| format_time(time_s))
+                        })
+                    }
+                }
+                div(class="value") {
+                    span(class="label") { "Count" }
+                    strong {
+                        (move || {
+                            frozen
+                                .get()
+                                .map_or("0".to_string(), |(_, swings)| swings.to_string())
+                        })
+                    }
+                }
+            }
+            (move || {
+                frozen
+                    .get()
+                    .map_or(false, |(_, swings)| swings == 0)
+                    .then(|| view! { p(class="warning") { "No complete oscillation." } })
+            })
+            form(method="dialog", class="actions") {
+                button { "Discard" }
+                button(
+                    disabled=move || frozen.get().map_or(true, |(_, swings)| swings == 0),
+                    on:click=on_confirm,
+                ) { "Confirm" }
             }
         }
     }

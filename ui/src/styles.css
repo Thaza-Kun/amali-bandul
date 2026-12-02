@@ -176,7 +176,7 @@
     }
   }
 
-  dialog:is(.variables-dialog, .variable-dialog) {
+  dialog:is(.variables-dialog, .variable-dialog, .results-dialog, .stop-dialog) {
     border: 0;
     border-radius: 0.75rem;
     padding: var(--gap);
@@ -444,6 +444,46 @@
     .select {
       inline-size: 100%;
       font-weight: 700;
+    }
+  }
+
+  .stop-dialog {
+    .warning {
+      color: var(--accent);
+      text-align: center;
+    }
+  }
+
+  .results-dialog {
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      border-collapse: collapse;
+      inline-size: 100%;
+      font-size: var(--small);
+    }
+
+    th,
+    td {
+      padding-block: 0.25rem;
+      padding-inline: 0.5rem;
+      text-align: end;
+      white-space: nowrap;
+    }
+
+    th:first-child,
+    td:first-child {
+      text-align: start;
+    }
+
+    thead th {
+      border-block-end: 1px solid var(--threshold);
+    }
+
+    form {
+      margin-block-start: var(--gap);
     }
   }
 }
