@@ -6,7 +6,7 @@ use sycamore::prelude::*;
 use wasm_bindgen::JsCast;
 use web_sys::{Element, MouseEvent, WheelEvent};
 
-use crate::graphing::Graphing;
+use crate::graphing::Graph;
 
 const HINT: &str = "Hover the plot to read x/y";
 
@@ -28,7 +28,7 @@ pub trait SycamoreAdapter {
 
 /// Default [`SycamoreAdapter`] over a [`Graphing`].
 pub struct GraphingAdapter {
-    graph: RefCell<Graphing>,
+    graph: RefCell<Graph>,
     node: NodeRef,
     drag: Cell<Option<(f64, f64)>>,
     hover: Signal<String>,
@@ -36,7 +36,7 @@ pub struct GraphingAdapter {
 
 impl GraphingAdapter {
     /// Must be called inside a component/reactive root.
-    pub fn new(graph: Graphing) -> Self {
+    pub fn new(graph: Graph) -> Self {
         Self {
             graph: RefCell::new(graph),
             node: create_node_ref(),
@@ -46,8 +46,8 @@ impl GraphingAdapter {
     }
 
     /// Replaces the plotted function and redraws; `None` clears the line.
-    pub fn set_line(&self, line: Option<Box<dyn Fn(f64) -> f64>>) {
-        self.graph.borrow_mut().set_line(line);
+    pub fn set_points(&self, x: Vec<f64>, y: Vec<f64>) {
+        self.graph.borrow_mut().set_points(x, y);
         self.render();
     }
 
@@ -76,8 +76,12 @@ impl GraphingAdapter {
         let Some(element) = self.element() else {
             return;
         };
-        let Ok(svg) = self.graph.borrow().render_svg() else {
-            return;
+        let svg = match self.graph.borrow().render_svg() {
+            Ok(svg) => svg,
+            Err(e) => {
+                console_log!("{:?}", e);
+                return;
+            }
         };
         element.set_inner_html(&svg);
 

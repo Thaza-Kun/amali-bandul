@@ -1,7 +1,7 @@
 //! Host-target full experiment harness: params → measure tools → results → export.
 
 use engine::experiment::{
-    to_csv, to_json, ConfirmRow, MeasureTool, Params, Protractor, Results, Rule, Stopwatch,
+    to_csv, to_json, MeasureTool, Params, Protractor, Readings, Results, Rule, Stopwatch,
 };
 use engine::physics::{Simulation, FIXED_DT};
 
@@ -26,7 +26,7 @@ fn main() {
         }
     }
 
-    let row = ConfirmRow::new(1, &params, sim.elapsed(), sim.swing_count())
+    let row = Readings::new(1, &params, sim.elapsed(), sim.swing_count())
         .expect("the simulated run must contain complete oscillations");
     let results = Results::from_rows(std::slice::from_ref(&row));
 

@@ -5,12 +5,12 @@ mod app {
     use sycamore::prelude::*;
     use wasm_bindgen::JsCast;
     use web_sys::{Event, HtmlSelectElement, MouseEvent, WheelEvent};
-    use worksheet::{Graphing, GraphingAdapter, SycamoreAdapter};
+    use worksheet::{Graph, GraphingAdapter, SycamoreAdapter};
 
     #[component]
     pub fn RuvizChart() -> View {
         let graphing = Rc::new(GraphingAdapter::new(
-            Graphing::builder()
+            Graph::builder()
                 .title("Interactive SVG plot")
                 .xlabel("x")
                 .ylabel("y")
@@ -27,25 +27,19 @@ mod app {
         let mount_adapter = graphing.clone();
         on_mount(move || mount_adapter.draw());
 
-        let reset_adapter = graphing.clone();
-        let select_adapter = graphing.clone();
-        let down_adapter = graphing.clone();
-        let move_adapter = graphing.clone();
-        let up_adapter = graphing.clone();
-        let leave_adapter = graphing.clone();
-        let wheel_adapter = graphing.clone();
-        let hover_adapter = graphing;
-
         view! {
             div(style="max-width: 840px; margin: 32px auto; font-family: system-ui, sans-serif;") {
                 div(style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;") {
                     label(r#for="function-select") { "Function" }
                     select(
                         id="function-select",
-                        on:change=move |ev: Event| {
-                            let Some(target) = ev.target() else { return };
-                            let Ok(select) = target.dyn_into::<HtmlSelectElement>() else { return };
-                            select_adapter.set_line(line(&select.value()));
+                        on:change={
+                            let select_adapter = graphing.clone();
+                            move |ev: Event| {
+                                let Some(target) = ev.target() else { return };
+                                let Ok(select) = target.dyn_into::<HtmlSelectElement>() else { return };
+                                select_adapter.set_line(line(&select.value()));
+                            }
                         },
                     ) {
                         option(value="") { "None" }
@@ -53,7 +47,10 @@ mod app {
                         option(value="cos") { "cos(x)" }
                         option(value="sum") { "sin(x) + cos(x)" }
                     }
-                    button(on:click=move |_| reset_adapter.reset()) {
+                    button(on:click={
+                        let reset_adapter = graphing.clone();
+                        move |_| reset_adapter.reset()
+                    }) {
                         "Reset View"
                     }
                 }
@@ -61,15 +58,33 @@ mod app {
                 div(
                     r#ref=node,
                     style="width: 800px; max-width: 100%; overflow: hidden; border: 1px solid #ccc; cursor: grab; touch-action: none; user-select: none;",
-                    on:mousedown=move |ev: MouseEvent| down_adapter.pointer_down(&ev),
-                    on:mousemove=move |ev: MouseEvent| move_adapter.pointer_move(&ev),
-                    on:mouseup=move |_| up_adapter.pointer_up(),
-                    on:mouseleave=move |_| leave_adapter.pointer_up(),
-                    on:wheel=move |ev: WheelEvent| wheel_adapter.wheel(&ev),
+                    on:mousedown={
+                        let down_adapter = graphing.clone();
+                        move |ev: MouseEvent| down_adapter.pointer_down(&ev)
+                    },
+                    on:mousemove={
+                        let move_adapter = graphing.clone();
+                        move |ev: MouseEvent| move_adapter.pointer_move(&ev)
+                    },
+                    on:mouseup={
+                        let up_adapter = graphing.clone();
+                        move |_| up_adapter.pointer_up()
+                    },
+                    on:mouseleave={
+                        let leave_adapter = graphing.clone();
+                        move |_| leave_adapter.pointer_up()
+                    },
+                    on:wheel={
+                        let wheel_adapter = graphing.clone();
+                        move |ev: WheelEvent| wheel_adapter.wheel(&ev)
+                    },
                 )
 
                 p(style="min-height: 1.4em; font-size: 0.9rem; color: #333;") {
-                    (move || hover_adapter.hover().get_clone())
+                    (move || {
+                        let hover_adapter = graphing.clone();
+                        hover_adapter.hover().get_clone()
+                    })
                 }
                 p(style="font-size: 0.85rem; color: #666;") {
                     "Drag to pan · Scroll to zoom"

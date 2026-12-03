@@ -65,7 +65,15 @@ self.addEventListener('fetch', (event) => {
                         return response;
                     })
                     .catch(() => {
-                        return caches.match(BASE_PATH + '/index.html');
+                        // Only fall back to the app shell for navigation requests.
+                        // Asset/XHR/wasm failures must propagate so the browser
+                        // reports a real error instead of serving index.html as
+                        // the payload (which breaks WASM instantiation and loops).
+                        const accept = event.request.headers.get('accept') || '';
+                        if (accept.includes('text/html') || event.request.mode === 'navigate') {
+                            return caches.match(BASE_PATH + '/index.html');
+                        }
+                        throw new Error('Network request failed and no cache match');
                     });
             })
     );

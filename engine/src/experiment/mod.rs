@@ -374,9 +374,18 @@ impl Params {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub enum Observables {
+    PendulumLength,
+    BobMass,
+    ReleaseAngle,
+    ElapsedTime,
+    SwingCounts,
+}
+
 /// One row of the readings table.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct ConfirmRow {
+pub struct Readings {
     pub id: u32,
     pub bob: PendulumBob,
     pub length_m: f32,
@@ -388,7 +397,7 @@ pub struct ConfirmRow {
     pub error_pct: f32,
 }
 
-impl ConfirmRow {
+impl Readings {
     /// Build a valid reading. Zero swings (or a non-finite time) yields no row at all.
     pub fn new(id: u32, params: &Params, time_s: f32, swings: u32) -> Option<Self> {
         if swings == 0 || !time_s.is_finite() || time_s <= 0.0 {
@@ -440,8 +449,8 @@ impl Default for Results {
 
 impl Results {
     /// Mean period and mean per-trial g; error is derived from that mean g.
-    pub fn from_rows(rows: &[ConfirmRow]) -> Self {
-        let valid: Vec<&ConfirmRow> = rows
+    pub fn from_rows(rows: &[Readings]) -> Self {
+        let valid: Vec<&Readings> = rows
             .iter()
             .filter(|row| {
                 row.swings >= 1
@@ -475,7 +484,7 @@ pub fn rounded(value: f32, decimals: u32) -> f32 {
     (value * scale).round() / scale
 }
 
-fn json_row(row: &ConfirmRow) -> BTreeMap<&'static str, f32> {
+fn json_row(row: &Readings) -> BTreeMap<&'static str, f32> {
     let mut map = BTreeMap::new();
     map.insert("length_m", rounded(row.length_m, 3));
     map.insert("angle_deg", rounded(row.angle_deg, 0));
@@ -487,7 +496,7 @@ fn json_row(row: &ConfirmRow) -> BTreeMap<&'static str, f32> {
 }
 
 /// JSON export: `{ version, params, trials[], results }`.
-pub fn to_json(params: &Params, rows: &[ConfirmRow], results: &Results) -> String {
+pub fn to_json(params: &Params, rows: &[Readings], results: &Results) -> String {
     let trials: Vec<serde_json::Value> = rows
         .iter()
         .map(|row| {
@@ -528,7 +537,7 @@ fn csv_field(value: &str) -> String {
 }
 
 /// CSV export with one row per valid trial, rounded per the canonical rounding rules.
-pub fn to_csv(rows: &[ConfirmRow]) -> String {
+pub fn to_csv(rows: &[Readings]) -> String {
     let mut out =
         String::from("trial,length_m,angle_deg,bob,time_s,swings,period_s,g_ms2,error_pct\n");
     for row in rows.iter().filter(|row| row.swings >= 1) {

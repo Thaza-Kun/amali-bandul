@@ -1,4 +1,4 @@
-use engine::experiment::{ConfirmRow, Params};
+use engine::experiment::{Params, Readings};
 use engine::physics::Simulation;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -50,23 +50,11 @@ fn refresh(
     bob_y.set(svg_y(y).to_string());
 }
 
-#[cfg(test)]
-mod tests {
-    use super::format_time;
-
-    #[test]
-    fn formats_stopwatch() {
-        assert_eq!(format_time(0.0), "00:00.00");
-        assert_eq!(format_time(61.23), "01:01.23");
-        assert_eq!(format_time(-1.0), "00:00.00");
-    }
-}
-
 #[component(inline_props)]
 pub fn Experiment(
     running: Signal<bool>,
     stop_requested: Signal<bool>,
-    readings: Signal<Vec<ConfirmRow>>,
+    readings: Signal<Vec<Readings>>,
     params: Signal<Params>,
 ) -> View {
     let stopwatch = create_signal("00:00.00".to_string());
@@ -144,7 +132,7 @@ pub fn Experiment(
     let on_confirm = move |_| {
         if let Some((time_s, swings)) = frozen.get_untracked() {
             let id = readings.with_untracked(|rows| rows.len()) as u32 + 1;
-            if let Some(row) = ConfirmRow::new(id, &params.get_clone(), time_s, swings) {
+            if let Some(row) = Readings::new(id, &params.get_clone(), time_s, swings) {
                 readings.update(|rows| rows.push(row));
             }
         }

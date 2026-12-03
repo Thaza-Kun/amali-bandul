@@ -1,10 +1,12 @@
-mod app;
 mod experiment;
 mod skeleton;
 
 use skeleton::Skeleton;
-use sycamore::prelude::*;
 
-fn main() {
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen::prelude::wasm_bindgen(start)]
+fn app_start() {
     sycamore::render(Skeleton);
 }
+
+fn main() {}

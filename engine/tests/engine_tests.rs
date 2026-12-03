@@ -1,5 +1,5 @@
 use engine::experiment::{
-    to_csv, to_json, ConfirmRow, MeasureTool, Params, Protractor, Results, Role, Rule, Stopwatch,
+    to_csv, to_json, Readings, MeasureTool, Params, Protractor, Results, Role, Rule, Stopwatch,
     Variable, G_REFERENCE,
 };
 use engine::physics::{Simulation, FIXED_DT};
@@ -46,8 +46,8 @@ fn saved_params_tolerate_missing_fields_and_clamp() {
 #[test]
 fn zero_swings_never_reaches_results() {
     let params = Params::default();
-    assert!(ConfirmRow::new(1, &params, 1.0, 0).is_none());
-    assert!(ConfirmRow::new(1, &params, f32::NAN, 2).is_none());
+    assert!(Readings::new(1, &params, 1.0, 0).is_none());
+    assert!(Readings::new(1, &params, f32::NAN, 2).is_none());
     assert_eq!(Results::from_rows(&[]).trials_analysed, 0);
 }
 
@@ -58,7 +58,7 @@ fn results_and_export_use_canonical_formulas() {
         ..Params::default()
     };
     // A 1.419 s period for L=0.5 m gives g ≈ 9.81.
-    let row = ConfirmRow::new(1, &params, 2.838, 2).unwrap();
+    let row = Readings::new(1, &params, 2.838, 2).unwrap();
     assert!((row.period_s - 1.419).abs() < 1e-5);
     assert!((row.g_ms2 - 9.81).abs() < 0.02);
     assert!(row.error_pct < 1.0);
@@ -124,7 +124,7 @@ fn release_at_threshold_is_an_invalid_trial() {
     assert_eq!(sim.swing_count(), 0);
     assert_eq!(sim.elapsed(), 0.0);
     assert_eq!(
-        ConfirmRow::new(1, &params, sim.elapsed(), sim.swing_count()),
+        Readings::new(1, &params, sim.elapsed(), sim.swing_count()),
         None
     );
 }

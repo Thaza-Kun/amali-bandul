@@ -8,7 +8,7 @@ mod sycamore_adapter;
 mod worksheet;
 
 #[cfg(target_arch = "wasm32")]
-pub use graphing::{Graphing, GraphingBuilder, Viewport};
+pub use graphing::{Graph, Viewport};
 #[cfg(target_arch = "wasm32")]
 pub use sycamore_adapter::{GraphingAdapter, SycamoreAdapter};
 #[cfg(target_arch = "wasm32")]

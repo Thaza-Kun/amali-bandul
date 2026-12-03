@@ -176,7 +176,7 @@
     }
   }
 
-  dialog:is(.variables-dialog, .variable-dialog, .results-dialog, .stop-dialog) {
+  dialog:is(.variables-dialog, .variable-dialog, .results-dialog, .stop-dialog, .analysis-dialog) {
     border: 0;
     border-radius: 0.75rem;
     padding: var(--gap);
@@ -484,6 +484,59 @@
 
     form {
       margin-block-start: var(--gap);
+    }
+  }
+
+  .analysis-page {
+    display: block grid;
+    grid-template-rows: auto 1fr auto;
+    gap: var(--gap);
+    padding: var(--gap);
+    max-inline-size: 900px;
+    margin: 0 auto;
+
+    .analysis-header {
+      display: block flex;
+      align-items: center;
+      gap: var(--gap);
+
+      button {
+        background: var(--muted);
+        color: var(--muted-text);
+        min-block-size: 44px;
+        padding-inline: 0.75rem;
+        border-radius: 0.5rem;
+        font: inherit;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: var(--title);
+        flex: 1;
+      }
+    }
+
+    .analysis-controls {
+      display: block flex;
+      align-items: center;
+      gap: var(--gap);
+      margin-block-end: var(--gap);
+      flex-wrap: wrap;
+
+      label {
+        font-size: var(--small);
+        opacity: 0.7;
+      }
+
+      select {
+        font: inherit;
+        min-block-size: 44px;
+        padding-inline: 0.5rem;
+        border-radius: 0.5rem;
+        border: 1px solid var(--threshold);
+        background: var(--surface);
+        color: var(--text);
+      }
     }
   }
 }
