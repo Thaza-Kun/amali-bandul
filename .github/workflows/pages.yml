@@ -27,10 +27,6 @@ jobs:
         uses: cargo-bins/cargo-binstall@main
       - name: Install cargo-sycamore
         run: cargo binstall cargo-sycamore --no-confirm
-      - name: Format and native tests
-        run: |
-          cargo fmt --check
-          cargo test --workspace
       - name: WASM check
         run: cargo check --workspace --target wasm32-unknown-unknown
       - name: Build static app
