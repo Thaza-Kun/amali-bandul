@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["ui", "engine"]
+members = ["ui", "engine", "worksheet"]
 default-members = ["ui"]
 
 [workspace.package]

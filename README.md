@@ -8,7 +8,10 @@ Sycamore 0.9 + SVG; the browser-independent `engine` crate uses Rapier2D at a fi
 - `ui/` — Sycamore binary, cargo-sycamore target, text bundles, CSS, PWA templates.
 - `engine/` — `physics` (simulation, swing detection, 5 s history) and `experiment` (measure
   tools, readings, results, CSV/JSON export), plus two host examples.
-- Root is a virtual workspace: `cargo build` builds only `ui`; `cargo build --workspace` builds both.
+- `worksheet/` — browser-only `ruviz-web` + Sycamore library with three interactive examples:
+  `interactive` (SVG), `sycamore_adapter` (SVG via the reusable `Graphing` adapter) and
+  `interactive_web_canvas_session` (canvas); all offer hover values, drag to pan, wheel to zoom.
+- Root is a virtual workspace: `cargo build` builds only `ui`; `cargo build --workspace` builds all.
 
 ## Commands
 
@@ -21,12 +24,16 @@ cargo check --workspace --target wasm32-unknown-unknown
 cargo run -p engine --example headless-pendulum
 cargo run -p engine --example experiment-pendulum
 cargo sycamore build --release --manifest-path ui/Cargo.toml
+cargo sycamore build --example interactive --manifest-path worksheet/Cargo.toml
+cargo sycamore build --example sycamore_adapter --manifest-path worksheet/Cargo.toml
+cargo sycamore build --example interactive_web_canvas_session --manifest-path worksheet/Cargo.toml
 ```
 
 `ui/Sycamore.toml` already sets the public URL, so `cargo sycamore build --release` from `ui/`
 works too.
 
-For local development: `cd ui && cargo sycamore serve`.
+For local development: `cd ui && cargo sycamore serve`, or
+`cd worksheet && cargo sycamore serve --example interactive`.
 
 ## PWA generation
 
