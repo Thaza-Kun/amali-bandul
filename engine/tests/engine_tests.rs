@@ -1,5 +1,5 @@
 use engine::experiment::{
-    to_csv, to_json, Readings, MeasureTool, Params, Protractor, Results, Role, Rule, Stopwatch,
+    to_csv, to_json, MeasureTool, Params, Protractor, Readings, Results, Role, Rule, Stopwatch,
     Variable, G_REFERENCE,
 };
 use engine::physics::{Simulation, FIXED_DT};

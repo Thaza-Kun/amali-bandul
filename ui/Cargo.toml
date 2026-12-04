@@ -10,12 +10,23 @@ sycamore = "0.9.4"
 wasm-bindgen = "0.2"
 web-sys = { version = "0.3", features = [
     "Window",
+    "Document",
+    "Element",
+    "HtmlElement",
     "HtmlDialogElement",
     "HtmlSelectElement",
+    "Node",
+    "NodeList",
     "Event",
+    "EventTarget",
     "MouseEvent",
     "WheelEvent",
 ] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 worksheet = { path = "../worksheet" }
+
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+js-sys = "0.3"
+wasm-bindgen-futures = "0.4"
+wasm-bindgen-test = "0.3.80"

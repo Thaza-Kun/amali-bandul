@@ -9,36 +9,62 @@ mod app {
 
     #[component]
     pub fn RuvizChart() -> View {
-        let graphing = Rc::new(GraphingAdapter::new(
-            Graph::builder()
-                .title("Interactive SVG plot")
-                .xlabel("x")
-                .ylabel("y")
-                .size(800, 450)
-                .xlim(0.0, 10.0)
-                .ylim(-1.5, 1.5)
-                .grid(true)
-                .samples(200)
-                .build(),
-        ));
+        let graph = Graph::with_viewport((0.0, 10.0), (-1.5, 1.5));
+        let graphing = Rc::new(GraphingAdapter::new(graph));
 
         let node = graphing.node();
 
         let mount_adapter = graphing.clone();
         on_mount(move || mount_adapter.draw());
 
+        let graphing_for_line = graphing.clone();
+        let graphing_for_func = graphing.clone();
+        let graphing_for_reset = graphing.clone();
+
+        // Track current mode for button label
+        let is_line_mode = create_signal(false);
+
         view! {
             div(style="max-width: 840px; margin: 32px auto; font-family: system-ui, sans-serif;") {
                 div(style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;") {
+                    button(on:click={
+                        let line_adapter = graphing_for_line.clone();
+                        let mode_signal = is_line_mode;
+                        move |_| {
+                            let new_mode = !mode_signal.get();
+                            mode_signal.set(new_mode);
+                            if new_mode {
+                                line_adapter.set_straight_line((5.0, 0.0), 0.0);
+                            } else {
+                                // Default to sin when switching to points
+                                let func = line("sin");
+                                let count = 200;
+                                let x: Vec<f64> = (0..count)
+                                    .map(|i| i as f64 * 10.0 / (count - 1) as f64)
+                                    .collect();
+                                let y: Vec<f64> = x.iter().map(|v| func(*v)).collect();
+                                line_adapter.set_points(x, y);
+                            }
+                        }
+                    }) {
+                        (move || if is_line_mode.get() { "Show Points" } else { "Show Line" })
+                    }
+
                     label(r#for="function-select") { "Function" }
                     select(
                         id="function-select",
                         on:change={
-                            let select_adapter = graphing.clone();
+                            let func_select_adapter = graphing_for_func.clone();
                             move |ev: Event| {
                                 let Some(target) = ev.target() else { return };
                                 let Ok(select) = target.dyn_into::<HtmlSelectElement>() else { return };
-                                select_adapter.set_line(line(&select.value()));
+                                let func = line(&select.value());
+                                let count = 200;
+                                let x: Vec<f64> = (0..count)
+                                    .map(|i| i as f64 * 10.0 / (count - 1) as f64)
+                                    .collect();
+                                let y: Vec<f64> = x.iter().map(|v| func(*v)).collect();
+                                func_select_adapter.set_points(x, y);
                             }
                         },
                     ) {
@@ -48,7 +74,7 @@ mod app {
                         option(value="sum") { "sin(x) + cos(x)" }
                     }
                     button(on:click={
-                        let reset_adapter = graphing.clone();
+                        let reset_adapter = graphing_for_reset.clone();
                         move |_| reset_adapter.reset()
                     }) {
                         "Reset View"
@@ -94,12 +120,12 @@ mod app {
     }
 
     /// Maps the dropdown value to a plotted function.
-    fn line(value: &str) -> Option<Box<dyn Fn(f64) -> f64>> {
+    fn line(value: &str) -> Box<dyn Fn(f64) -> f64> {
         match value {
-            "sin" => Some(Box::new(|x| x.sin())),
-            "cos" => Some(Box::new(|x| x.cos())),
-            "sum" => Some(Box::new(|x| x.sin() + x.cos())),
-            _ => None,
+            "sin" => Box::new(|x: f64| x.sin()),
+            "cos" => Box::new(|x: f64| x.cos()),
+            "sum" => Box::new(|x: f64| x.sin() + x.cos()),
+            _ => Box::new(|_: f64| 0.0),
         }
     }
 }

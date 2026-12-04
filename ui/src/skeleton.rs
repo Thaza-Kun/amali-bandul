@@ -148,7 +148,10 @@ fn ResultsView(
 #[cfg(target_arch = "wasm32")]
 #[component(inline_props)]
 fn AnalysisPage(on_back: impl Fn() + 'static, readings: Signal<Vec<Readings>>) -> View {
-    let graphing = Rc::new(GraphingAdapter::new(Graph::new()));
+    let graphing = Rc::new(GraphingAdapter::new(Graph::with_viewport(
+        (0.0, 10.0),
+        (-1.5, 1.5),
+    )));
 
     let node = graphing.node();
     let mount_graphing = graphing.clone();
@@ -156,9 +159,13 @@ fn AnalysisPage(on_back: impl Fn() + 'static, readings: Signal<Vec<Readings>>) -
 
     let x_var = create_signal(Option::<Observables>::None);
     let y_var = create_signal(Option::<Observables>::None);
+    let straight = create_signal(false);
 
     let effect_graphing = graphing.clone();
     create_effect(move || {
+        if straight.get() {
+            return;
+        }
         let (x, y) = match (x_var.get(), y_var.get()) {
             (Some(x), Some(y)) => (x, y),
             (_, _) => {
@@ -175,6 +182,8 @@ fn AnalysisPage(on_back: impl Fn() + 'static, readings: Signal<Vec<Readings>>) -
 
         effect_graphing.set_points(pts.0, pts.1);
     });
+
+    let graphing_for_line = graphing.clone();
 
     view! {
         div(class="analysis-page") {
@@ -193,6 +202,7 @@ fn AnalysisPage(on_back: impl Fn() + 'static, readings: Signal<Vec<Readings>>) -
                             x_var.set(variable_for_key(&select.value()));
                         }
                     },
+                    disabled=straight,
                 ) {
                     option(value="") { "(none)" }
                     option(value="bob") { "Bob" }
@@ -211,6 +221,7 @@ fn AnalysisPage(on_back: impl Fn() + 'static, readings: Signal<Vec<Readings>>) -
                             y_var.set(variable_for_key(&select.value()));
                         }
                     },
+                    disabled=straight,
                 ) {
                     option(value="") { "(none)" }
                     option(value="bob") { "Bob" }
@@ -218,6 +229,34 @@ fn AnalysisPage(on_back: impl Fn() + 'static, readings: Signal<Vec<Readings>>) -
                     option(value="angle") { "Release Angle" }
                     option(value="time") { "Elapsed Time" }
                     option(value="swing") { "Swing Count" }
+                }
+                button(
+                    on:click={
+                        let line_adapter = graphing_for_line.clone();
+                        let mode_signal = straight;
+                        move |_| {
+                            let new_mode = !mode_signal.get();
+                            mode_signal.set(new_mode);
+                            if new_mode {
+                                line_adapter.set_straight_line((5.0, 0.0), 0.5);
+                            } else {
+                                // Reset to current x/y variables when switching back
+                                let (x, y) = match (x_var.get(), y_var.get()) {
+                                    (Some(x), Some(y)) => (x, y),
+                                    (_, _) => return,
+                                };
+                                let pts: (Vec<f64>, Vec<f64>) = readings
+                                    .get_clone()
+                                    .into_iter()
+                                    .map(|row| (variable_value(&row, x), variable_value(&row, y)))
+                                    .unzip();
+                                line_adapter.set_points(pts.0, pts.1);
+                            }
+                        }
+                    },
+                    class=move || if straight.get() { "active" } else { "" },
+                ) {
+                    (move || if straight.get() { "Show Points" } else { "Straight Line" })
                 }
             }
             div(

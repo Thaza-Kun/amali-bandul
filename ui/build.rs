@@ -20,9 +20,10 @@ fn main() {
     let base_url = format!("{SITE_ORIGIN}{public_url}");
     let og_image = format!("{base_url}icon-512.png");
     let version = format!(
-        "{}.{}",
+        "{}.{}.{}",
         env::var("CARGO_PKG_VERSION_MAJOR").unwrap(),
-        env::var("CARGO_PKG_VERSION_MINOR").unwrap()
+        env::var("CARGO_PKG_VERSION_MINOR").unwrap(),
+        env::var("CARGO_PKG_VERSION_PATCH").unwrap()
     );
     let app = public_url.trim_matches('/');
     let app = app

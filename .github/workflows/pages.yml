@@ -29,6 +29,17 @@ jobs:
         run: cargo binstall cargo-sycamore --no-confirm
       - name: WASM check
         run: cargo check --workspace --target wasm32-unknown-unknown
+      - name: Install wasm-bindgen test runner
+        run: cargo binstall wasm-bindgen-cli --version 0.2.130 --no-confirm
+      - name: Install geckodriver
+        run: |
+          curl -fsSL https://github.com/mozilla/geckodriver/releases/download/v0.37.1/geckodriver-v0.37.1-linux64.tar.gz \
+            | sudo tar -xz -C /usr/local/bin
+      - name: Browser tests
+        env:
+          CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER: wasm-bindgen-test-runner
+          GECKODRIVER: /usr/local/bin/geckodriver
+        run: cargo test -p ui --target wasm32-unknown-unknown
       - name: Build static app
         run: cargo sycamore build --release --manifest-path ui/Cargo.toml
       - uses: actions/configure-pages@v5

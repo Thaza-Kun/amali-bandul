@@ -21,6 +21,10 @@ Run from the workspace root unless noted.
 cargo fmt --check
 cargo test --workspace
 cargo check --workspace --target wasm32-unknown-unknown
+# Browser tests need wasm-bindgen-cli 0.2.130 and geckodriver + Firefox.
+GECKODRIVER=$(which geckodriver) \
+  CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner \
+  cargo test -p ui --target wasm32-unknown-unknown
 cargo run -p engine --example headless-pendulum
 cargo run -p engine --example experiment-pendulum
 cargo sycamore build --release --manifest-path ui/Cargo.toml

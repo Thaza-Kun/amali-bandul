@@ -1,6 +1,6 @@
 #[cfg(target_arch = "wasm32")]
 mod app {
-    use ruviz_web::JsPlot;
+    use ruviz::core::Plot;
     use sycamore::prelude::*;
     use wasm_bindgen::JsCast;
     use web_sys::{Element, MouseEvent, WheelEvent};
@@ -17,14 +17,23 @@ mod app {
         ymax: f64,
     }
 
+    impl Viewport {
+        fn new(xmin: f64, xmax: f64, ymin: f64, ymax: f64) -> Option<Self> {
+            if xmin == xmax || ymin == ymax {
+                return None;
+            }
+            Some(Self {
+                xmin,
+                xmax,
+                ymin,
+                ymax,
+            })
+        }
+    }
+
     impl Default for Viewport {
         fn default() -> Self {
-            Self {
-                xmin: 0.0,
-                xmax: 10.0,
-                ymin: -1.5,
-                ymax: 1.5,
-            }
+            Self::new(0.0, 10.0, -1.5, 1.5).unwrap()
         }
     }
 
@@ -132,7 +141,7 @@ mod app {
         let Some(plot) = element(plot_ref) else {
             return;
         };
-        let Ok(svg) = build_plot(viewport).render_svg() else {
+        let Ok(svg) = build_plot(viewport).render_to_svg() else {
             return;
         };
         plot.set_inner_html(&svg);
@@ -144,7 +153,7 @@ mod app {
         }
     }
 
-    fn build_plot(viewport: Viewport) -> JsPlot {
+    fn build_plot(viewport: Viewport) -> Plot {
         let count = 200;
         let x: Vec<f64> = (0..count)
             .map(|i| {
@@ -153,16 +162,13 @@ mod app {
             .collect();
         let y: Vec<f64> = x.iter().map(|v| v.sin()).collect();
 
-        let mut plot = JsPlot::new();
-        plot.size_px(WIDTH as u32, HEIGHT as u32);
-        plot.title("Interactive SVG plot");
-        plot.xlabel("x");
-        plot.ylabel("sin(x)");
-        plot.xlim(viewport.xmin, viewport.xmax);
-        plot.ylim(viewport.ymin, viewport.ymax);
-        plot.grid(true);
-        let _ = plot.line(x, y, None);
-        plot
+        Plot::new()
+            .size_px(WIDTH as u32, HEIGHT as u32)
+            .xlim(viewport.xmin, viewport.xmax)
+            .ylim(viewport.ymin, viewport.ymax)
+            .grid(true)
+            .line(&x, &y)
+            .into()
     }
 
     fn element(plot_ref: NodeRef) -> Option<Element> {

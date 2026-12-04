@@ -536,6 +536,30 @@
         border: 1px solid var(--threshold);
         background: var(--surface);
         color: var(--text);
+
+        &:disabled {
+          opacity: 0.5;
+          cursor: not-allowed;
+        }
+      }
+
+      button {
+        font: inherit;
+        min-block-size: 44px;
+        padding-inline: 0.75rem;
+        border-radius: 0.5rem;
+        background: var(--muted);
+        color: var(--muted-text);
+
+        &:disabled {
+          opacity: 0.5;
+          cursor: not-allowed;
+        }
+
+        &.active {
+          background: var(--accent);
+          color: var(--bar-text);
+        }
       }
     }
   }

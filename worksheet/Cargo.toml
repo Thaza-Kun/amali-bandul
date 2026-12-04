@@ -1,26 +1,26 @@
 [package]
 name = "worksheet"
-version = "0.1.0"
+version = "0.1.1"
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
 ruviz = { version = "0.15.2", default-features = false }
-ruviz-web = "0.15.2"
 
 # The worksheet is browser-only. Keeping these off the host target avoids
 # pulling the wasm crates into host builds.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 ruviz = { version = "0.15.2", default-features = false }
-ruviz-web = "0.15.2"
 sycamore = "0.9.4"
 wasm-bindgen = "0.2"
 web-sys = { version = "0.3", features = [
     "DomRect",
     "Element",
     "Event",
-    "HtmlCanvasElement",
     "HtmlSelectElement",
     "MouseEvent",
     "WheelEvent",
 ] }
+
+[dev-dependencies]
+wasm-bindgen-test = "0.3"

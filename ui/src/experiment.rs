@@ -72,7 +72,9 @@ pub fn Experiment(
 
     let win = window().expect("window");
     let frame: Rc<RefCell<Option<Closure<dyn FnMut(f64)>>>> = Rc::new(RefCell::new(None));
+    let frame_id = Rc::new(Cell::new(None::<i32>));
     let next = Rc::clone(&frame);
+    let next_id = Rc::clone(&frame_id);
     let frame_win = win.clone();
     let frame_sim = Rc::clone(&sim);
     let frame_bob_x = bob_x;
@@ -109,13 +111,32 @@ pub fn Experiment(
             );
         }
         if let Some(cb) = next.borrow().as_ref() {
-            let _ = frame_win.request_animation_frame(cb.as_ref().unchecked_ref());
+            next_id.set(
+                frame_win
+                    .request_animation_frame(cb.as_ref().unchecked_ref())
+                    .ok(),
+            );
         }
     }) as Box<dyn FnMut(f64)>));
     {
         let cb = frame.borrow();
-        let _ = win.request_animation_frame(cb.as_ref().unwrap().as_ref().unchecked_ref());
+        frame_id.set(
+            win.request_animation_frame(cb.as_ref().unwrap().as_ref().unchecked_ref())
+                .ok(),
+        );
     }
+    // The loop self-schedules through an Rc cycle; stop it before Sycamore disposes the signals.
+    on_cleanup({
+        let win = win.clone();
+        let frame = Rc::clone(&frame);
+        let frame_id = Rc::clone(&frame_id);
+        move || {
+            if let Some(id) = frame_id.take() {
+                let _ = win.cancel_animation_frame(id);
+            }
+            frame.borrow_mut().take();
+        }
+    });
 
     let reset_after_stop = {
         let sim = Rc::clone(&sim);
@@ -129,6 +150,9 @@ pub fn Experiment(
             running.set(false);
         }
     };
+    let reset_after_stop = Rc::new(reset_after_stop);
+    let reset_on_submit = Rc::clone(&reset_after_stop);
+    let reset_on_close = Rc::clone(&reset_after_stop);
     let on_confirm = move |_| {
         if let Some((time_s, swings)) = frozen.get_untracked() {
             let id = readings.with_untracked(|rows| rows.len()) as u32 + 1;
@@ -170,7 +194,7 @@ pub fn Experiment(
             ref=stop_dialog,
             class="stop-dialog",
             aria-labelledby="stop-title",
-            on:close=move |_| reset_after_stop(),
+            on:close=move |_| reset_on_close(),
         ) {
             h1(id="stop-title") { "Reading" }
             div(class="values") {
@@ -201,7 +225,8 @@ pub fn Experiment(
                     .map_or(false, |(_, swings)| swings == 0)
                     .then(|| view! { p(class="warning") { "No complete oscillation." } })
             })
-            form(method="dialog", class="actions") {
+            // Some browsers close a `method="dialog"` form without firing `close`, so reset here too.
+            form(method="dialog", class="actions", on:submit=move |_| reset_on_submit()) {
                 button { "Discard" }
                 button(
                     disabled=move || frozen.get().map_or(true, |(_, swings)| swings == 0),
