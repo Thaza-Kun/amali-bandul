@@ -2,7 +2,7 @@ pub mod bob;
 pub mod length;
 pub mod release_angle;
 
-use engine::experiment::{Params, Role, Variable};
+use crate::experiment::model::{Params, Role, Variable};
 use sycamore::prelude::*;
 
 fn role_section(variable: Variable, params: Signal<Params>) -> View {
@@ -62,7 +62,7 @@ pub fn VariableModal(
 
 #[cfg(test)]
 mod tests {
-    use engine::experiment::{MeasureTool, PendulumBob, Protractor, Rule};
+    use crate::experiment::model::{MeasureTool, PendulumBob, Protractor, Rule};
 
     #[test]
     fn picker_tools_bound_values() {

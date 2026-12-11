@@ -1,5 +1,5 @@
+use crate::experiment::model::{MeasureTool, Params, Protractor, Role, Variable};
 use crate::experiment::variable::VariableModal;
-use engine::experiment::{MeasureTool, Params, Protractor, Role, Variable};
 use std::f64::consts::PI;
 use sycamore::prelude::*;
 

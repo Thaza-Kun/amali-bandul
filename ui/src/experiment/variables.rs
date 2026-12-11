@@ -1,8 +1,8 @@
+use crate::experiment::model::{Params, Role, Variable};
 use crate::experiment::{
     show_dialog,
     variable::{bob::Bob, length::Length, release_angle::ReleaseAngle},
 };
-use engine::experiment::{Params, Role, Variable};
 use sycamore::prelude::*;
 
 fn role_label(role: Role) -> &'static str {

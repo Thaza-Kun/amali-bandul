@@ -1,5 +1,7 @@
+use crate::experiment::model::{
+    MeasureTool, Params, Role, Rule, Variable, MAX_LENGTH_M, MIN_LENGTH_M,
+};
 use crate::experiment::variable::VariableModal;
-use engine::experiment::{MeasureTool, Params, Role, Rule, Variable, MAX_LENGTH_M, MIN_LENGTH_M};
 use sycamore::prelude::*;
 
 const RULER_WIDTH: f64 = 320.0;

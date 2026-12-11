@@ -2,7 +2,6 @@
 name = "worksheet"
 version = "0.1.1"
 edition.workspace = true
-license.workspace = true
 
 [dependencies]
 ruviz = { version = "0.15.2", default-features = false }

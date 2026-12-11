@@ -1,9 +1,9 @@
 use crate::experiment::variables::VariablesView;
 use crate::experiment::{show_dialog, Experiment};
-use engine::experiment::{Params, Readings};
+use crate::experiment::{Params, Readings};
 
 #[cfg(target_arch = "wasm32")]
-use engine::experiment::Observables;
+use crate::experiment::Observables;
 use std::rc::Rc;
 use sycamore::prelude::*;
 use wasm_bindgen::JsCast;

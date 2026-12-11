@@ -1,14 +1,26 @@
-use engine::experiment::{Params, Readings};
-use engine::physics::Simulation;
+pub mod model;
+pub mod variable;
+pub mod variables;
+
+pub use model::{Observables, Params, Readings};
+
+use engine::device::free_observer::FreeObserver;
+use engine::device::stopwatch::Stopwatch as DeviceStopwatch;
+use engine::device::{Device, Probe};
+use engine::pendulum::{PendulumParams, PendulumSim, PendulumState};
+use engine::Simulation as _;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use sycamore::prelude::*;
+use uom::si::acceleration::meter_per_second_squared;
+use uom::si::angle::degree;
+use uom::si::f64::{Acceleration, Angle, Length as ULength, Mass, Time};
+use uom::si::length::meter;
+use uom::si::mass::kilogram;
+use uom::si::time::second;
 use wasm_bindgen::closure::Closure;
 use wasm_bindgen::JsCast;
 use web_sys::{window, HtmlDialogElement};
-
-pub mod variable;
-pub mod variables;
 
 pub fn show_dialog(dialog_ref: NodeRef) {
     if let Some(node) = dialog_ref.try_get() {
@@ -36,18 +48,80 @@ fn svg_y(y: f32) -> f32 {
     20.0 - y * 240.0
 }
 
+const FIXED_DT: f32 = 1.0 / 60.0;
+const MAX_CATCH_UP_S: f32 = 0.25;
+
+fn sim_from_params(params: &Params) -> PendulumSim {
+    let p = params.clone().sanitized();
+    PendulumSim::new(PendulumParams {
+        length: ULength::new::<meter>(p.length_m as f64),
+        bob_mass: Mass::new::<kilogram>(p.bob.mass as f64),
+        gravity: Acceleration::new::<meter_per_second_squared>(9.81),
+        initial_angle: Angle::new::<degree>(p.release_angle_deg as f64),
+        duration: Time::new::<second>(3600.0),
+    })
+}
+
+fn make_sim(
+    params: &Params,
+    stopwatch: &Rc<RefCell<DeviceStopwatch>>,
+    count: &Rc<RefCell<FreeObserver<u32>>>,
+) -> PendulumSim {
+    let mut sim = sim_from_params(params);
+    sim.attach(Rc::new(Probe::new(
+        |s: &PendulumState| s.elapsed,
+        Rc::clone(stopwatch),
+    )));
+    sim.attach(Rc::new(Probe::new(
+        |s: &PendulumState| s.oscillation_count,
+        Rc::clone(count),
+    )));
+    sim
+}
+
 fn refresh(
-    sim: &Simulation,
-    stopwatch: Signal<String>,
-    count: Signal<String>,
+    sim: &PendulumSim,
+    length_m: f32,
     bob_x: Signal<String>,
     bob_y: Signal<String>,
+    tick: Signal<u64>,
 ) {
-    let (x, y) = sim.bob_position().unwrap_or((0.0, 0.0));
-    stopwatch.set(format_time(sim.elapsed()));
-    count.set(sim.swing_count().to_string());
+    let angle = sim.state().angle.get::<uom::si::angle::radian>() as f32;
+    let x = length_m * angle.sin();
+    let y = -length_m * angle.cos();
     bob_x.set(svg_x(x).to_string());
     bob_y.set(svg_y(y).to_string());
+    tick.set(tick.get_untracked() + 1);
+}
+
+fn read_stopwatch(dev: &Rc<RefCell<DeviceStopwatch>>) -> f32 {
+    dev.borrow()
+        .reading()
+        .map(|t| t.get::<second>() as f32)
+        .unwrap_or(0.0)
+}
+
+fn read_count(dev: &Rc<RefCell<FreeObserver<u32>>>) -> u32 {
+    dev.borrow().reading().unwrap_or(0)
+}
+
+fn advance(sim: &mut PendulumSim, dt: f32, accumulator: &mut f32) -> bool {
+    if !dt.is_finite() || dt <= 0.0 {
+        return false;
+    }
+    *accumulator += dt.min(MAX_CATCH_UP_S);
+    let mut stepped = false;
+    let mut steps = 0;
+    while *accumulator >= FIXED_DT && steps < 15 {
+        sim.step(Time::new::<second>(FIXED_DT as f64));
+        *accumulator -= FIXED_DT;
+        stepped = true;
+        steps += 1;
+    }
+    if steps == 15 {
+        *accumulator = 0.0;
+    }
+    stepped
 }
 
 #[component(inline_props)]
@@ -57,16 +131,21 @@ pub fn Experiment(
     readings: Signal<Vec<Readings>>,
     params: Signal<Params>,
 ) -> View {
-    let stopwatch = create_signal("00:00.00".to_string());
-    let count = create_signal("0".to_string());
     let paused = create_signal(false);
     let frozen = create_signal(None::<(f32, u32)>);
+    let tick = create_signal(0u64);
     let stop_dialog = create_node_ref();
 
-    let sim = Rc::new(RefCell::new(Simulation::new(&params.get_clone())));
-    let (x, y) = sim.borrow().bob_position().unwrap_or((0.0, 0.0));
-    let bob_x = create_signal(svg_x(x).to_string());
-    let bob_y = create_signal(svg_y(y).to_string());
+    let initial = params.get_clone().sanitized();
+    let stopwatch_dev = Rc::new(RefCell::new(DeviceStopwatch::new()));
+    let count_dev = Rc::new(RefCell::new(FreeObserver::<u32>::new()));
+    let sim = Rc::new(RefCell::new(make_sim(&initial, &stopwatch_dev, &count_dev)));
+    let sim_len = Rc::new(Cell::new(initial.length_m));
+    let accum = Rc::new(Cell::new(0.0f32));
+
+    let angle0 = initial.release_angle_deg.to_radians();
+    let bob_x = create_signal(svg_x(initial.length_m * angle0.sin()).to_string());
+    let bob_y = create_signal(svg_y(-initial.length_m * angle0.cos()).to_string());
     let last = Rc::new(Cell::new(None::<f64>));
     let previous_running = Cell::new(false);
 
@@ -77,6 +156,10 @@ pub fn Experiment(
     let next_id = Rc::clone(&frame_id);
     let frame_win = win.clone();
     let frame_sim = Rc::clone(&sim);
+    let frame_len = Rc::clone(&sim_len);
+    let frame_accum = Rc::clone(&accum);
+    let frame_stopwatch_dev = Rc::clone(&stopwatch_dev);
+    let frame_count_dev = Rc::clone(&count_dev);
     let frame_bob_x = bob_x;
     let frame_bob_y = bob_y;
     let frame_last = Rc::clone(&last);
@@ -86,28 +169,39 @@ pub fn Experiment(
             previous_running.set(is_running);
             frame_last.set(None);
             if is_running {
-                *frame_sim.borrow_mut() = Simulation::new(&params.get_clone());
+                let p = params.get_clone().sanitized();
+                frame_len.set(p.length_m);
+                frame_accum.set(0.0);
+                *frame_stopwatch_dev.borrow_mut() = DeviceStopwatch::new();
+                *frame_count_dev.borrow_mut() = FreeObserver::new();
+                *frame_sim.borrow_mut() = make_sim(&p, &frame_stopwatch_dev, &frame_count_dev);
             }
         }
         if is_running && !paused.get_untracked() && stop_requested.get_untracked() {
             stop_requested.set(false);
             paused.set(true);
-            let sim = frame_sim.borrow();
-            frozen.set(Some((sim.elapsed(), sim.swing_count())));
+            let t = frame_stopwatch_dev
+                .borrow()
+                .reading()
+                .map(|t| t.get::<second>() as f32)
+                .unwrap_or(0.0);
+            let n = frame_count_dev.borrow().reading().unwrap_or(0);
+            frozen.set(Some((t, n)));
             show_dialog(stop_dialog);
         }
         if is_running && !paused.get_untracked() {
             if let Some(prev) = frame_last.replace(Some(now)) {
-                frame_sim
-                    .borrow_mut()
-                    .advance(((now - prev) / 1000.0) as f32);
+                let mut sim = frame_sim.borrow_mut();
+                let mut a = frame_accum.get();
+                advance(&mut sim, ((now - prev) / 1000.0) as f32, &mut a);
+                frame_accum.set(a);
             }
             refresh(
                 &frame_sim.borrow(),
-                stopwatch,
-                count,
+                frame_len.get(),
                 frame_bob_x,
                 frame_bob_y,
+                tick,
             );
         }
         if let Some(cb) = next.borrow().as_ref() {
@@ -125,7 +219,6 @@ pub fn Experiment(
                 .ok(),
         );
     }
-    // The loop self-schedules through an Rc cycle; stop it before Sycamore disposes the signals.
     on_cleanup({
         let win = win.clone();
         let frame = Rc::clone(&frame);
@@ -140,11 +233,20 @@ pub fn Experiment(
 
     let reset_after_stop = {
         let sim = Rc::clone(&sim);
+        let sim_len = Rc::clone(&sim_len);
+        let accum = Rc::clone(&accum);
+        let stopwatch_dev = Rc::clone(&stopwatch_dev);
+        let count_dev = Rc::clone(&count_dev);
         let last = Rc::clone(&last);
         move || {
+            let p = params.get_clone().sanitized();
             frozen.set(None);
-            *sim.borrow_mut() = Simulation::new(&params.get_clone());
-            refresh(&sim.borrow(), stopwatch, count, bob_x, bob_y);
+            sim_len.set(p.length_m);
+            accum.set(0.0);
+            *stopwatch_dev.borrow_mut() = DeviceStopwatch::new();
+            *count_dev.borrow_mut() = FreeObserver::new();
+            *sim.borrow_mut() = make_sim(&p, &stopwatch_dev, &count_dev);
+            refresh(&sim.borrow(), sim_len.get(), bob_x, bob_y, tick);
             last.set(None);
             paused.set(false);
             running.set(false);
@@ -167,11 +269,11 @@ pub fn Experiment(
             div(class="values") {
                 div(class="value") {
                     span(class="label") { "Stopwatch" }
-                    strong { (stopwatch.get_clone()) }
+                    strong { (move || { let _ = tick.get(); format_time(read_stopwatch(&stopwatch_dev)) }) }
                 }
                 div(class="value") {
                     span(class="label") { "Count" }
-                    strong { (count.get_clone()) }
+                    strong { (move || { let _ = tick.get(); read_count(&count_dev).to_string() }) }
                 }
             }
             svg(class="pendulum", viewBox="0 0 200 190", "role"="img", aria-label="Pendulum") {
@@ -225,7 +327,6 @@ pub fn Experiment(
                     .map_or(false, |(_, swings)| swings == 0)
                     .then(|| view! { p(class="warning") { "No complete oscillation." } })
             })
-            // Some browsers close a `method="dialog"` form without firing `close`, so reset here too.
             form(method="dialog", class="actions", on:submit=move |_| reset_on_submit()) {
                 button { "Discard" }
                 button(

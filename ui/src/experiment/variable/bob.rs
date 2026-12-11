@@ -1,5 +1,5 @@
+use crate::experiment::model::{Params, PendulumBob, Role, Variable};
 use crate::experiment::variable::VariableModal;
-use engine::experiment::{Params, PendulumBob, Role, Variable};
 use sycamore::prelude::*;
 
 fn bob_option(params: Signal<Params>, bob: PendulumBob, id: &'static str) -> View {
