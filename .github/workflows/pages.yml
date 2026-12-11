@@ -14,6 +14,11 @@ concurrency:
   group: pages
   cancel-in-progress: true
 
+env:
+  # Forces Cargo to use the system `git` CLI instead of libgit2
+  CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -27,10 +32,9 @@ jobs:
         uses: cargo-bins/cargo-binstall@main
       - name: Install cargo-sycamore
         run: cargo binstall cargo-sycamore --no-confirm
-      - name: Configure git credentials for private repo
+      - name: Configure Git for private dependencies
         run: |
-          git config --global credential.helper store
-          echo "https://${{ github.actor }}:${{ secrets.GITHUB_TOKEN }}@github.com" > ~/.git-credentials
+          git config --global url."https://x-access-token:${{ secrets.AMALIMU_BUILD_TOKEN }}@github.com/".insteadOf "https://github.com/"
       - name: WASM check
         run: cargo check --workspace --target wasm32-unknown-unknown
       - name: Install wasm-bindgen test runner
