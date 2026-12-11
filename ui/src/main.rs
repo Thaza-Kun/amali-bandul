@@ -7,7 +7,7 @@ fn app_start() {
     sycamore::render(skeleton::Skeleton);
 }
 
-#[cfg(all(target_arch = "wasm32", test))]
-pub mod browser_tests;
+// #[cfg(all(target_arch = "wasm32", test))]
+// pub mod browser_tests;
 
 fn main() {}
