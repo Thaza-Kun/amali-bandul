@@ -1,5 +1,5 @@
-mod experiment;
-mod skeleton;
+#[cfg(all(target_arch = "wasm32", not(test)))]
+use ui::skeleton;
 
 #[cfg(all(target_arch = "wasm32", not(test)))]
 #[wasm_bindgen::prelude::wasm_bindgen(start)]

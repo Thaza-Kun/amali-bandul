@@ -4,13 +4,13 @@ use crate::skeleton::Skeleton;
 use js_sys::Promise;
 use std::cell::Cell;
 use std::rc::Rc;
-use wasm_bindgen::closure::Closure;
 use wasm_bindgen::JsCast;
+use wasm_bindgen::closure::Closure;
 use wasm_bindgen_futures::JsFuture;
 use wasm_bindgen_test::*;
 use web_sys::{
-    window, Document, Element, Event, EventTarget, HtmlDialogElement, HtmlElement,
-    HtmlSelectElement,
+    Document, Element, Event, EventTarget, HtmlDialogElement, HtmlElement, HtmlSelectElement,
+    window,
 };
 
 wasm_bindgen_test_configure!(run_in_browser);

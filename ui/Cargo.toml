@@ -1,12 +1,15 @@
 [package]
 name = "ui"
-version = "0.1.1"
+version = "0.2.0"
 edition.workspace = true
-license.workspace = true
 
 [dependencies]
-engine = { path = "../engine" }
+engine = { git = "https://github.com/Thaza-Kun/amalimu.git", version = "0.2.0" }
+labstage = { git = "https://github.com/Thaza-Kun/amalimu.git", version = "0.2.0" }
+malar = { git = "https://github.com/Thaza-Kun/amalimu.git", version = "0.1.0" }
+serde = { version = "1", features = ["derive"] }
 sycamore = "0.9.4"
+uom = { version = "0.38.0", features = ["f64", "si"] }
 wasm-bindgen = "0.2"
 web-sys = { version = "0.3", features = [
     "Window",

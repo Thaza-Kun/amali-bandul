@@ -1,8 +1,8 @@
+use crate::experiment::model::{Params, Role, Variable};
 use crate::experiment::{
     show_dialog,
     variable::{bob::Bob, length::Length, release_angle::ReleaseAngle},
 };
-use engine::experiment::{Params, Role, Variable};
 use sycamore::prelude::*;
 
 fn role_label(role: Role) -> &'static str {
@@ -51,12 +51,10 @@ fn VariableListItem(params: Signal<Params>) -> View {
 #[component(inline_props)]
 pub fn VariablesView(dialog_ref: NodeRef, params: Signal<Params>) -> View {
     view! {
-        dialog(ref=dialog_ref, class="variables-dialog", aria-labelledby="variables-title") {
+        dialog(r#ref=dialog_ref, class="variables-dialog", aria-labelledby="variables-title") {
             h1(id="variables-title") { "Variables" }
             VariableListItem(params=params)
-            form(method="dialog") {
-                button { "Close" }
-            }
+            form(method="dialog") { button { "Close" } }
         }
     }
 }

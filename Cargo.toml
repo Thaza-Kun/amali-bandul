@@ -1,11 +1,10 @@
 [workspace]
 resolver = "2"
-members = ["ui", "engine", "worksheet"]
+members = ["ui", "worksheet"]
 default-members = ["ui"]
 
 [workspace.package]
-edition = "2021"
-license = "MIT"
+edition = "2024"
 
 [profile.release]
 opt-level = "z"

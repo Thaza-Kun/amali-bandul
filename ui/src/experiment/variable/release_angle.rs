@@ -1,5 +1,5 @@
+use crate::experiment::model::{MeasureTool, Params, Protractor, Role, Variable};
 use crate::experiment::variable::VariableModal;
-use engine::experiment::{MeasureTool, Params, Protractor, Role, Variable};
 use std::f64::consts::PI;
 use sycamore::prelude::*;
 
@@ -47,9 +47,7 @@ fn ticks() -> Vec<View> {
                     fill="#8d99ae",
                     font-size="11",
                     "text-anchor"="middle",
-                ) {
-                    (degree.to_string())
-                }
+                ) { (degree.to_string()) }
             });
         }
     }
