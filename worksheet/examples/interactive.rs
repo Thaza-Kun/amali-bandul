@@ -80,13 +80,13 @@ mod app {
         view! {
             div(style="max-width: 840px; margin: 32px auto; font-family: system-ui, sans-serif;") {
                 div(style="display: flex; gap: 8px; margin-bottom: 8px;") {
-                    button(on:click=move |_| {
-                        viewport.set(Viewport::default());
-                        draw(plot_ref, viewport.get_untracked());
-                        hover.set(HINT.to_string());
-                    }) {
-                        "Reset View"
-                    }
+                    button(
+                        on:click=move |_| {
+                            viewport.set(Viewport::default());
+                            draw(plot_ref, viewport.get_untracked());
+                            hover.set(HINT.to_string());
+                        },
+                    ) { "Reset View" }
                 }
 
                 div(
@@ -101,13 +101,11 @@ mod app {
                     on:mousemove=move |ev: MouseEvent| {
                         let Some(plot) = element(plot_ref) else { return };
                         let (px, py) = local_px(&plot, &ev);
-
                         if let Some((last_x, last_y)) = drag.get() {
                             viewport.set(viewport.get_untracked().panned(px - last_x, py - last_y));
                             drag.set(Some((px, py)));
                             draw(plot_ref, viewport.get_untracked());
                         }
-
                         let (x, y) = viewport.get_untracked().data_at(px, py);
                         hover.set(format!("x = {x:.3}, y = {y:.3}"));
                     },
@@ -120,7 +118,6 @@ mod app {
                         let steps = (ev.delta_y() / 120.0).clamp(-10.0, 10.0);
                         viewport.set(viewport.get_untracked().zoomed(1.1_f64.powf(steps), px, py));
                         draw(plot_ref, viewport.get_untracked());
-
                         let (x, y) = viewport.get_untracked().data_at(px, py);
                         hover.set(format!("x = {x:.3}, y = {y:.3}"));
                     },
@@ -129,9 +126,7 @@ mod app {
                 p(style="min-height: 1.4em; font-size: 0.9rem; color: #333;") {
                     (move || hover.get_clone())
                 }
-                p(style="font-size: 0.85rem; color: #666;") {
-                    "Drag to pan · Scroll to zoom"
-                }
+                p(style="font-size: 0.85rem; color: #666;") { "Drag to pan · Scroll to zoom" }
             }
         }
     }

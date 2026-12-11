@@ -9,11 +9,7 @@ pub const PROTRACTOR_MAX_DEG: f32 = 180.0;
 pub const MAX_RELEASE_ANGLE_DEG: f32 = 90.0;
 
 fn finite_or(value: f32, fallback: f32) -> f32 {
-    if value.is_finite() {
-        value
-    } else {
-        fallback
-    }
+    if value.is_finite() { value } else { fallback }
 }
 
 pub trait MeasureTool {

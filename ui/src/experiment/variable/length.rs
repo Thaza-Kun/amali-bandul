@@ -1,5 +1,5 @@
 use crate::experiment::model::{
-    MeasureTool, Params, Role, Rule, Variable, MAX_LENGTH_M, MIN_LENGTH_M,
+    MAX_LENGTH_M, MIN_LENGTH_M, MeasureTool, Params, Role, Rule, Variable,
 };
 use crate::experiment::variable::VariableModal;
 use sycamore::prelude::*;
@@ -58,10 +58,7 @@ fn ruler_view(length: Signal<f64>, min: f64, max: f64, step: f64, params: Signal
             svg(viewBox="0 0 320 80", class="ruler-svg", "aria-hidden"="true") {
                 rect(class="ruler-track", x="0", y="38", width="320", height="14", rx="4")
                 path(class="ruler-ticks", d=ticks)
-                Indexed(
-                    list=major_ticks,
-                    view=move |tick| ruler_label(tick, divisions, step),
-                )
+                Indexed(list=major_ticks, view=move |tick| ruler_label(tick, divisions, step))
                 line(
                     class="ruler-marker",
                     x1=move || marker_x(length.get()).to_string(),
@@ -81,9 +78,7 @@ fn ruler_view(length: Signal<f64>, min: f64, max: f64, step: f64, params: Signal
                     x=move || marker_x(length.get()).clamp(20.0, 300.0).to_string(),
                     y="74",
                     "text-anchor"="middle",
-                ) {
-                    (move || format!("{:.3} m", length.get()))
-                }
+                ) { (move || format!("{:.3} m", length.get())) }
             }
             input(
                 class="ruler-input",

@@ -48,14 +48,12 @@ pub fn VariableModal(
     children: View,
 ) -> View {
     view! {
-        dialog(ref=dialog_ref, class="variable-dialog", aria-labelledby=title_id) {
+        dialog(r#ref=dialog_ref, class="variable-dialog", aria-labelledby=title_id) {
             div(class="modal-header") {
                 h2(id=title_id) { (title) }
                 (role_section(variable, params))
             }
-            form(method="dialog", class="picker") {
-                (children)
-            }
+            form(method="dialog", class="picker") { (children) }
         }
     }
 }

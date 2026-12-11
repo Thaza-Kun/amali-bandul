@@ -47,9 +47,7 @@ fn ticks() -> Vec<View> {
                     fill="#8d99ae",
                     font-size="11",
                     "text-anchor"="middle",
-                ) {
-                    (degree.to_string())
-                }
+                ) { (degree.to_string()) }
             });
         }
     }
