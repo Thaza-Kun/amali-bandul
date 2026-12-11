@@ -1,4 +1,4 @@
-#[cfg(all(target_arch = "wasm32", not(test)))]
+#[cfg(all(target_arch = "wasm32"))]
 use ui::skeleton;
 
 #[cfg(all(target_arch = "wasm32", not(test)))]
