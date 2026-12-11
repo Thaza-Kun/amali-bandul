@@ -53,7 +53,7 @@ impl Frame {
                 self.accum.set(0.0);
                 *self.stopwatch_dev.borrow_mut() = DeviceStopwatch::new();
                 *self.count_dev.borrow_mut() = FreeObserver::new();
-                *self.sim.borrow_mut() = utils::make_sim(&p, &self.stopwatch_dev, &self.count_dev);
+                *self.sim.borrow_mut() = utils::make_sim(&p);
             }
         }
         if is_running && !self.paused.get_untracked() && self.stop_requested.get_untracked() {
@@ -68,7 +68,13 @@ impl Frame {
             if let Some(prev) = self.last.replace(Some(now)) {
                 let mut sim = self.sim.borrow_mut();
                 let mut a = self.accum.get();
-                utils::advance(&mut sim, ((now - prev) / 1000.0) as f32, &mut a);
+                utils::advance(
+                    &mut sim,
+                    &self.stopwatch_dev,
+                    &self.count_dev,
+                    ((now - prev) / 1000.0) as f32,
+                    &mut a,
+                );
                 self.accum.set(a);
             }
             utils::refresh(
@@ -109,10 +115,7 @@ pub fn show_dialog(dialog_ref: NodeRef) {
 }
 
 pub(crate) mod utils {
-    use engine::{
-        Probe,
-        pendulum::{PendulumParams, PendulumState},
-    };
+    use engine::pendulum::PendulumParams;
     use uom::si::{
         acceleration::meter_per_second_squared,
         angle::degree,
@@ -124,21 +127,8 @@ pub(crate) mod utils {
 
     use super::*;
 
-    pub fn make_sim(
-        params: &Params,
-        stopwatch: &Rc<RefCell<DeviceStopwatch>>,
-        count: &Rc<RefCell<FreeObserver<u32>>>,
-    ) -> PendulumSim {
-        let mut sim = sim_from_params(params);
-        sim.attach(Rc::new(Probe::new(
-            |s: &PendulumState| s.elapsed,
-            Rc::clone(stopwatch),
-        )));
-        sim.attach(Rc::new(Probe::new(
-            |s: &PendulumState| s.oscillation_count,
-            Rc::clone(count),
-        )));
-        sim
+    pub fn make_sim(params: &Params) -> PendulumSim {
+        sim_from_params(params)
     }
     pub fn sim_from_params(params: &Params) -> PendulumSim {
         let p = params.clone().sanitized();
@@ -167,17 +157,20 @@ pub(crate) mod utils {
     }
 
     pub fn read_stopwatch(dev: &Rc<RefCell<DeviceStopwatch>>) -> f32 {
-        dev.borrow()
-            .reading()
-            .map(|t| t.get::<second>() as f32)
-            .unwrap_or(0.0)
+        dev.borrow().reading().get::<second>() as f32
     }
 
     pub fn read_count(dev: &Rc<RefCell<FreeObserver<u32>>>) -> u32 {
         dev.borrow().reading().unwrap_or(0)
     }
 
-    pub fn advance(sim: &mut PendulumSim, dt: f32, accumulator: &mut f32) -> bool {
+    pub fn advance(
+        sim: &mut PendulumSim,
+        stopwatch: &Rc<RefCell<DeviceStopwatch>>,
+        count: &Rc<RefCell<FreeObserver<u32>>>,
+        dt: f32,
+        accumulator: &mut f32,
+    ) -> bool {
         if !dt.is_finite() || dt <= 0.0 {
             return false;
         }
@@ -186,6 +179,9 @@ pub(crate) mod utils {
         let mut steps = 0;
         while *accumulator >= FIXED_DT && steps < 15 {
             sim.step(Time::new::<second>(FIXED_DT as f64));
+            let state = sim.state();
+            stopwatch.borrow_mut().probe(state.elapsed);
+            count.borrow_mut().probe(Some(state.oscillation_count));
             *accumulator -= FIXED_DT;
             stepped = true;
             steps += 1;

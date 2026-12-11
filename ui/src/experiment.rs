@@ -41,7 +41,7 @@ pub fn Experiment(
     let initial = params.get_clone().sanitized();
     let stopwatch_dev = Rc::new(RefCell::new(DeviceStopwatch::new()));
     let count_dev = Rc::new(RefCell::new(FreeObserver::<u32>::new()));
-    let sim = Rc::new(RefCell::new(make_sim(&initial, &stopwatch_dev, &count_dev)));
+    let sim = Rc::new(RefCell::new(make_sim(&initial)));
     let sim_len = Rc::new(Cell::new(initial.length_m));
     let accum = Rc::new(Cell::new(0.0f32));
 
@@ -96,7 +96,7 @@ pub fn Experiment(
             accum.set(0.0);
             *stopwatch_dev.borrow_mut() = DeviceStopwatch::new();
             *count_dev.borrow_mut() = FreeObserver::new();
-            *sim.borrow_mut() = make_sim(&p, &stopwatch_dev, &count_dev);
+            *sim.borrow_mut() = make_sim(&p);
             refresh(&sim.borrow(), sim_len.get(), bob_x, bob_y, tick);
             last.set(None);
             paused.set(false);

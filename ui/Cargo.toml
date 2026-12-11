@@ -4,8 +4,8 @@ version = "0.2.0"
 edition.workspace = true
 
 [dependencies]
-engine = { git = "https://github.com/Thaza-Kun/amalimu.git", version = "0.1.1" }
-labstage = { git = "https://github.com/Thaza-Kun/amalimu.git", version = "0.1.0" }
+engine = { git = "https://github.com/Thaza-Kun/amalimu.git", version = "0.2.0" }
+labstage = { git = "https://github.com/Thaza-Kun/amalimu.git", version = "0.2.0" }
 malar = { git = "https://github.com/Thaza-Kun/amalimu.git", version = "0.1.0" }
 serde = { version = "1", features = ["derive"] }
 sycamore = "0.9.4"

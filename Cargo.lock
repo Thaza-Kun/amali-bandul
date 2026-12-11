@@ -280,8 +280,8 @@ dependencies = [
 
 [[package]]
 name = "engine"
-version = "0.1.1"
-source = "git+https://github.com/Thaza-Kun/amalimu.git#cce5e625e5829f21179e3c5d359cca650866d46f"
+version = "0.2.0"
+source = "git+https://github.com/Thaza-Kun/amalimu.git#25d1e7c79ba387db6c8783bc9a98f92cc32489a8"
 dependencies = [
  "malar",
  "rapier2d",
@@ -470,8 +470,8 @@ dependencies = [
 
 [[package]]
 name = "labstage"
-version = "0.1.0"
-source = "git+https://github.com/Thaza-Kun/amalimu.git#cce5e625e5829f21179e3c5d359cca650866d46f"
+version = "0.2.0"
+source = "git+https://github.com/Thaza-Kun/amalimu.git#25d1e7c79ba387db6c8783bc9a98f92cc32489a8"
 dependencies = [
  "js-sys",
  "sycamore",
@@ -506,7 +506,7 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 [[package]]
 name = "malar"
 version = "0.1.0"
-source = "git+https://github.com/Thaza-Kun/amalimu.git#cce5e625e5829f21179e3c5d359cca650866d46f"
+source = "git+https://github.com/Thaza-Kun/amalimu.git#25d1e7c79ba387db6c8783bc9a98f92cc32489a8"
 dependencies = [
  "physical_constants",
  "uom",
