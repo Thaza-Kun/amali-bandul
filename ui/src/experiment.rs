@@ -124,6 +124,89 @@ fn advance(sim: &mut PendulumSim, dt: f32, accumulator: &mut f32) -> bool {
     stepped
 }
 
+#[derive(Clone)]
+struct Frame {
+    running: Signal<bool>,
+    paused: Signal<bool>,
+    stop_requested: Signal<bool>,
+    frozen: Signal<Option<(f32, u32)>>,
+    params: Signal<Params>,
+    tick: Signal<u64>,
+    bob_x: Signal<String>,
+    bob_y: Signal<String>,
+    sim: Rc<RefCell<PendulumSim>>,
+    sim_len: Rc<Cell<f32>>,
+    accum: Rc<Cell<f32>>,
+    stopwatch_dev: Rc<RefCell<DeviceStopwatch>>,
+    count_dev: Rc<RefCell<FreeObserver<u32>>>,
+    last: Rc<Cell<Option<f64>>>,
+    previous_running: Rc<Cell<bool>>,
+    stop_dialog: NodeRef,
+    win: web_sys::Window,
+    handle: Rc<RefCell<Option<Closure<dyn FnMut(f64)>>>>,
+    handle_id: Rc<Cell<Option<i32>>>,
+}
+
+impl Frame {
+    fn step(&self, now: f64) {
+        let is_running = self.running.get_untracked();
+        if is_running != self.previous_running.get() {
+            self.previous_running.set(is_running);
+            self.last.set(None);
+            if is_running {
+                let p = self.params.get_clone().sanitized();
+                self.sim_len.set(p.length_m);
+                self.accum.set(0.0);
+                *self.stopwatch_dev.borrow_mut() = DeviceStopwatch::new();
+                *self.count_dev.borrow_mut() = FreeObserver::new();
+                *self.sim.borrow_mut() = make_sim(&p, &self.stopwatch_dev, &self.count_dev);
+            }
+        }
+        if is_running && !self.paused.get_untracked() && self.stop_requested.get_untracked() {
+            self.stop_requested.set(false);
+            self.paused.set(true);
+            let t = read_stopwatch(&self.stopwatch_dev);
+            let n = read_count(&self.count_dev);
+            self.frozen.set(Some((t, n)));
+            show_dialog(self.stop_dialog);
+        }
+        if is_running && !self.paused.get_untracked() {
+            if let Some(prev) = self.last.replace(Some(now)) {
+                let mut sim = self.sim.borrow_mut();
+                let mut a = self.accum.get();
+                advance(&mut sim, ((now - prev) / 1000.0) as f32, &mut a);
+                self.accum.set(a);
+            }
+            refresh(
+                &self.sim.borrow(),
+                self.sim_len.get(),
+                self.bob_x,
+                self.bob_y,
+                self.tick,
+            );
+        }
+    }
+
+    fn schedule(&self) {
+        if let Some(cb) = self.handle.borrow().as_ref() {
+            self.handle_id.set(
+                self.win
+                    .request_animation_frame(cb.as_ref().unchecked_ref())
+                    .ok(),
+            );
+        }
+    }
+
+    fn start(&self) {
+        let this = self.clone();
+        *self.handle.borrow_mut() = Some(Closure::wrap(Box::new(move |now: f64| {
+            this.step(now);
+            this.schedule();
+        }) as Box<dyn FnMut(f64)>));
+        self.schedule();
+    }
+}
+
 #[component(inline_props)]
 pub fn Experiment(
     running: Signal<bool>,
@@ -147,87 +230,36 @@ pub fn Experiment(
     let bob_x = create_signal(svg_x(initial.length_m * angle0.sin()).to_string());
     let bob_y = create_signal(svg_y(-initial.length_m * angle0.cos()).to_string());
     let last = Rc::new(Cell::new(None::<f64>));
-    let previous_running = Cell::new(false);
 
-    let win = window().expect("window");
-    let frame: Rc<RefCell<Option<Closure<dyn FnMut(f64)>>>> = Rc::new(RefCell::new(None));
-    let frame_id = Rc::new(Cell::new(None::<i32>));
-    let next = Rc::clone(&frame);
-    let next_id = Rc::clone(&frame_id);
-    let frame_win = win.clone();
-    let frame_sim = Rc::clone(&sim);
-    let frame_len = Rc::clone(&sim_len);
-    let frame_accum = Rc::clone(&accum);
-    let frame_stopwatch_dev = Rc::clone(&stopwatch_dev);
-    let frame_count_dev = Rc::clone(&count_dev);
-    let frame_bob_x = bob_x;
-    let frame_bob_y = bob_y;
-    let frame_last = Rc::clone(&last);
-    *frame.borrow_mut() = Some(Closure::wrap(Box::new(move |now: f64| {
-        let is_running = running.get_untracked();
-        if is_running != previous_running.get() {
-            previous_running.set(is_running);
-            frame_last.set(None);
-            if is_running {
-                let p = params.get_clone().sanitized();
-                frame_len.set(p.length_m);
-                frame_accum.set(0.0);
-                *frame_stopwatch_dev.borrow_mut() = DeviceStopwatch::new();
-                *frame_count_dev.borrow_mut() = FreeObserver::new();
-                *frame_sim.borrow_mut() = make_sim(&p, &frame_stopwatch_dev, &frame_count_dev);
-            }
-        }
-        if is_running && !paused.get_untracked() && stop_requested.get_untracked() {
-            stop_requested.set(false);
-            paused.set(true);
-            let t = frame_stopwatch_dev
-                .borrow()
-                .reading()
-                .map(|t| t.get::<second>() as f32)
-                .unwrap_or(0.0);
-            let n = frame_count_dev.borrow().reading().unwrap_or(0);
-            frozen.set(Some((t, n)));
-            show_dialog(stop_dialog);
-        }
-        if is_running && !paused.get_untracked() {
-            if let Some(prev) = frame_last.replace(Some(now)) {
-                let mut sim = frame_sim.borrow_mut();
-                let mut a = frame_accum.get();
-                advance(&mut sim, ((now - prev) / 1000.0) as f32, &mut a);
-                frame_accum.set(a);
-            }
-            refresh(
-                &frame_sim.borrow(),
-                frame_len.get(),
-                frame_bob_x,
-                frame_bob_y,
-                tick,
-            );
-        }
-        if let Some(cb) = next.borrow().as_ref() {
-            next_id.set(
-                frame_win
-                    .request_animation_frame(cb.as_ref().unchecked_ref())
-                    .ok(),
-            );
-        }
-    }) as Box<dyn FnMut(f64)>));
-    {
-        let cb = frame.borrow();
-        frame_id.set(
-            win.request_animation_frame(cb.as_ref().unwrap().as_ref().unchecked_ref())
-                .ok(),
-        );
-    }
+    let frame = Frame {
+        running,
+        paused,
+        stop_requested,
+        frozen,
+        params,
+        tick,
+        bob_x,
+        bob_y,
+        sim: Rc::clone(&sim),
+        sim_len: Rc::clone(&sim_len),
+        accum: Rc::clone(&accum),
+        stopwatch_dev: Rc::clone(&stopwatch_dev),
+        count_dev: Rc::clone(&count_dev),
+        last: Rc::clone(&last),
+        previous_running: Rc::new(Cell::new(false)),
+        stop_dialog,
+        win: window().expect("window"),
+        handle: Rc::new(RefCell::new(None)),
+        handle_id: Rc::new(Cell::new(None)),
+    };
+    frame.start();
     on_cleanup({
-        let win = win.clone();
-        let frame = Rc::clone(&frame);
-        let frame_id = Rc::clone(&frame_id);
+        let frame = frame.clone();
         move || {
-            if let Some(id) = frame_id.take() {
-                let _ = win.cancel_animation_frame(id);
+            if let Some(id) = frame.handle_id.take() {
+                let _ = frame.win.cancel_animation_frame(id);
             }
-            frame.borrow_mut().take();
+            frame.handle.borrow_mut().take();
         }
     });
 
